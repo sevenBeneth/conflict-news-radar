@@ -42,7 +42,7 @@ const apiLimiter = rateLimit({
 
 const aiLimiter = rateLimit({
   windowMs: 60_000,
-  max: 10,
+  max: 200,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many AI requests. Please wait." },

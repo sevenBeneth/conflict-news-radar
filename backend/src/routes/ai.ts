@@ -1,8 +1,11 @@
 import { parseAnswerInput } from "../services/answer-input";
+import { taskRouter } from "./answer-tasks";
 import { Router } from "express";
 import { answer, AnswerError, configured, modelName } from "../services/answer";
 import { loadKnowledge } from "../services/knowledge";
 const router = Router();
+// Higher polling allowance is applied by the host; mutations remain rate limited.
+router.use("/tasks", taskRouter());
 router.post("/analyze", async (req, res, next) => {
   let input;
   try { input = parseAnswerInput(req.body); }
