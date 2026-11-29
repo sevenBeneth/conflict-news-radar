@@ -168,6 +168,15 @@ test("local knowledge, independent contexts, citation validation and network fai
         }
       },
     );
+    await t.test("empty filtered retrieval does not call the cloud or invent evidence", async () => {
+      axios.defaults.adapter = async () => { throw new Error("cloud must not be called"); };
+      const result = await answer({ query:"港口航运为什么暂停",context:{region:"不存在XYZ"} });
+      assert.equal(result.status,"insufficient_evidence");
+      assert.equal(result.calls,0);
+      assert.deepEqual(result.sources,[]);
+      assert.equal((await answer({query:"那边现在怎么样？"})).status,"needs_clarification");
+      assert.equal((await answer({query:"帮我写蛋糕配方"})).status,"out_of_scope");
+    });
     await t.test("invented citations are rejected", async () => {
       axios.defaults.adapter = async (config) => ({
         status: 200,

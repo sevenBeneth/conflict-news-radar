@@ -1,3 +1,4 @@
+import { parseAnswerInput } from "./answer-input";
 import { aiConfig, systemPrompt } from "./ai-config";
 import axios from "axios";
 import { randomUUID } from "crypto";
@@ -7,7 +8,7 @@ import { dataDir, loadKnowledge, retrieve } from "./knowledge";
 import { estimateCost } from "./cost";
 export interface AnswerInput {
   query: string;
-  promptVersion?: "v1" | "v2" | "v3";
+  promptVersion?: "v1" | "v2" | "v3" | "v4";
   /** Internal experiment switch; HTTP callers always use compact evidence. */
   contextFormat?: "full" | "compact";
   context?: { region?: string; from?: string; to?: string };
@@ -22,10 +23,15 @@ export class AnswerError extends Error {
 }
 export const modelName = () => aiConfig().model;
 export const configured = () => Boolean(process.env.DEEPSEEK_API_KEY?.trim());
-export async function answer(input: AnswerInput) {
+export async function answer(input: AnswerInput, options: { signal?: AbortSignal } = {}) {
+  input = parseAnswerInput(input);
+  options.signal?.throwIfAborted();
   const started = Date.now();
   const runId = randomUUID();
   const model = modelName();
+  const stages: Array<{stage:string;elapsedMs:number}> = [];
+  const mark = (stage:string) => stages.push({stage,elapsedMs:Date.now()-started});
+  mark("knowledge");
   const kb = await loadKnowledge();
   const sources = retrieve(
     kb,
@@ -34,6 +40,7 @@ export async function answer(input: AnswerInput) {
     input.context?.from,
     input.context?.to,
   ).map((s, i) => ({ ...s, citationId: `S${i + 1}` }));
+  mark("retrieval");
   const version = input.promptVersion || aiConfig().promptVersion;
   const currentDate = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Asia/Hong_Kong",
@@ -74,6 +81,7 @@ export async function answer(input: AnswerInput) {
   };
   const log: Record<string, unknown> = {
     runId,
+    stages,
     input,
     promptVersion: version,
     currentDate,
@@ -87,6 +95,18 @@ export async function answer(input: AnswerInput) {
   };
   await mkdir(path.join(dataDir(), "runs"), { recursive: true });
   try {
+    options.signal?.throwIfAborted();
+    // Deterministic handling of empty retrieval avoids a charged, ambiguous model classification.
+    if (version === "v4" && sources.length === 0) {
+      const vague = /^(那边|那里|现在|最近|怎么样|有什么消息|情况)[？?。！!\s]*$/.test(input.query) || /^(那边|那里).{0,8}(怎么样|情况)/.test(input.query);
+      const unrelated = /蛋糕|烘焙|菜谱|火星殖民/.test(input.query);
+      const status = vague ? "needs_clarification" : unrelated ? "out_of_scope" : "insufficient_evidence";
+      const response = vague ? "请补充地区、时间或具体事件。" : unrelated ? "该问题超出地区冲突与国际新闻问答范围，请改问相关新闻。" : "当前资料及筛选范围内没有可核验来源。请调整地区、日期或补充资料，也可转为人工查阅新闻。";
+      mark("empty_retrieval");
+      const result = {status,response,answer:response,follow_up:vague ? "你想了解哪个地区、什么时间的事件？" : "",citations:[] as string[],sources,model:"local-rules",requestedModel:model,promptVersion:version,knowledgeVersion:kb.version,runId,elapsedMs:Date.now()-started,usage:null,estimatedCost:null,calls:0,contextChars:log.contextChars};
+      log.result=result; return result;
+    }
+    mark("model");
     if (!configured())
       throw new AnswerError(503, "请在后端配置 DEEPSEEK_API_KEY。");
     const response = await axios.post(
@@ -95,9 +115,12 @@ export async function answer(input: AnswerInput) {
       {
         headers: { Authorization: `Bearer ${process.env.DEEPSEEK_API_KEY}` },
         timeout: aiConfig().timeoutMs,
+        signal: options.signal,
         maxRedirects: 0,
       },
     );
+    options.signal?.throwIfAborted();
+    mark("validation");
     log.rawResponse = response.data;
     let output;
     try {
@@ -163,13 +186,14 @@ export async function answer(input: AnswerInput) {
           ? "DeepSeek 请求超时，请重试。"
           : `DeepSeek 调用失败（${error.response?.status || error.code || "网络异常"}）。`,
       );
+    log.errorStage = stages.at(-1)?.stage;
     log.error = failure instanceof Error ? failure.message : "未知错误";
     throw failure;
   } finally {
     log.elapsedMs = Date.now() - started;
     await writeFile(
       path.join(dataDir(), "runs", `${runId}.json`),
-      JSON.stringify(log, null, 2),
+      JSON.stringify(log, null, 2).split(process.env.DEEPSEEK_API_KEY || "__NO_KEY__").join("[REDACTED]"),
     );
   }
 }

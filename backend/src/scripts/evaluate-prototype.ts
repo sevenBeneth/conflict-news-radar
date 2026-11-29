@@ -31,7 +31,7 @@ async function main() {
       const result = await answer({ query: c.question, context: c.context });
       report.cases.push({ ...c, baseline, result,
         automated: { statusMatch: result.status === c.expectedStatus,
-          citationsValid: result.citations.every((id: string) => result.sources.some(s => s.citationId === id)),
+          citationsValid: result.citations.every((id: string) => result.sources.some((s: {citationId:string}) => s.citationId === id)),
           // Semantic support must be reviewed by a person.
         }, humanJudgment: null });
       console.log(`${label} ${c.id}: ${result.status}, ${result.calls} call(s), ${result.elapsedMs}ms`);
