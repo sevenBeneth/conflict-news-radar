@@ -77,7 +77,7 @@ export default function NewsTasks(){
           {t.result.follow_up&&<p className="text-xs">请补充：{t.result.follow_up}</p>}
           {t.result.sources.map(s=><details key={s.citationId} className="text-xs border-t border-border pt-2"><summary className="cursor-pointer">[{s.citationId}] {s.title} {t.result?.citations.includes(s.citationId)?"· 已引用":"· 相关资料"}</summary><p className="py-2 leading-5">{s.text}</p><p>{s.source}</p>{/^https?:\/\//.test(s.url)&&<a href={s.url} target="_blank" rel="noopener noreferrer" className="text-accent-cyan underline">查看来源</a>}</details>)}
           <label className="block text-xs">人工核验与编辑笔记<textarea aria-label={`笔记 ${t.input.query}`} className={`${field} mt-1`} rows={3} maxLength={10000} value={drafts[t.id]??t.saved?.text??t.result.response} onChange={e=>setDrafts(old=>({...old,[t.id]:e.target.value}))}/></label>
-          {t.saved&&<p className="text-xs text-green-400">已保存{t.saved.humanEdited?" · 人工编辑版":""} · {new Date(t.saved.savedAt).toLocaleString("zh-CN")}</p>}
+          {t.saved&&<p className="text-xs text-green-400">{drafts[t.id]!==undefined&&drafts[t.id]!==t.saved.text?"有未保存修改；上次保存":"已保存"}{t.saved.humanEdited?" · 人工编辑版":""} · {new Date(t.saved.savedAt).toLocaleString("zh-CN")}</p>}
         </>}
         <div className="flex flex-wrap gap-3 text-xs">
           {active(t)?<button disabled={busy[t.id]} onClick={()=>void action(t,"cancel")} className="text-amber-400">取消任务</button>:<>
@@ -85,7 +85,7 @@ export default function NewsTasks(){
             {t.result&&<button disabled={busy[t.id]} onClick={()=>void action(t,"save")} className="text-accent-cyan">保存笔记</button>}
             <button disabled={busy[t.id]} onClick={()=>void action(t,"delete")} className="text-text-secondary">删除任务</button>
           </>}
-          <a href="/" className="text-text-secondary underline">人工查阅新闻</a>
+          <a href="/library" target="_blank" rel="noopener noreferrer" className="text-text-secondary underline">人工查阅新闻</a>
         </div><p className="text-[10px] text-text-muted break-all">任务 {t.id}</p>
       </article>)}
     </div>

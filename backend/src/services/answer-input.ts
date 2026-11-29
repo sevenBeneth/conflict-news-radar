@@ -12,5 +12,6 @@ export function parseAnswerInput(body: any): AnswerInput {
   }
   if(c.from && c.to && Date.parse(c.from)>Date.parse(c.to)) throw new Error("开始日期不能晚于结束日期。");
   if(body.promptVersion && !["v1","v2","v3","v4"].includes(body.promptVersion)) throw new Error("不支持的Prompt版本。");
-  return { query:body.query.trim(), context:{region:c.region,from:c.from,to:c.to}, promptVersion:body.promptVersion };
+  if(body.contextFormat !== undefined && !["full","compact"].includes(body.contextFormat)) throw new Error("不支持的上下文格式。");
+  return { query:body.query.trim(), context:{region:c.region,from:c.from,to:c.to}, promptVersion:body.promptVersion, contextFormat:body.contextFormat };
 }
