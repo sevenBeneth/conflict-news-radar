@@ -13,7 +13,8 @@
     "dev:demo": "tsx watch src/demo.ts",
     "agent": "tsx src/scripts/agent.ts",
     "test:agent": "tsx --test src/agent/harness.test.ts",
-    "agent:verify": "tsx src/scripts/agent-verify.ts"
+    "agent:verify": "tsx src/scripts/agent-verify.ts",
+    "evaluate:prototype": "tsx src/scripts/evaluate-prototype.ts"
   },
   "dependencies": {
     "axios": "^1.7.7",

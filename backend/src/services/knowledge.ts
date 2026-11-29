@@ -1,3 +1,4 @@
+import { aiConfig } from "./ai-config";
 import { readFile, mkdir, writeFile, rename } from "fs/promises";
 import path from "path";
 import { createHash } from "crypto";
@@ -145,6 +146,7 @@ export function retrieve(
   from = "",
   to = "",
 ) {
+  const { topK, k1, b } = aiConfig().retrieval;
   const terms = [...new Set(tokens(query))];
   const docs = kb.chunks.filter(
     (c) =>
@@ -162,13 +164,13 @@ export function retrieve(
         const tf = bags[i].filter((t) => t === term).length;
         return (
           sum +
-          (Math.log(1 + (docs.length - df + 0.5) / (df + 0.5)) * tf * 2.2) /
-            (tf + 1.2 * (0.25 + (0.75 * bags[i].length) / avg))
+          (Math.log(1 + (docs.length - df + 0.5) / (df + 0.5)) * tf * (k1 + 1)) /
+            (tf + k1 * (1 - b + (b * bags[i].length) / avg))
         );
       }, 0);
       return { ...chunk, score, matched };
     })
     .filter((c) => c.matched.length >= Math.min(2, terms.length) && c.score > 0)
     .sort((a, b) => b.score - a.score)
-    .slice(0, 4);
+    .slice(0, topK);
 }
