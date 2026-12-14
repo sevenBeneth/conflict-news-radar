@@ -1,0 +1,26 @@
+[
+  {
+    "id": "S15",
+    "query": "安理会防范数字技术侵害冲突中儿童的决议获得多少赞成票？",
+    "expected": "answered",
+    "status": "answered",
+    "response": "根据所附资料，联合国安理会以15票赞成一致通过该决议。[S1]",
+    "citations": [
+      "S1"
+    ],
+    "runId": "399829ef-5946-4c08-88db-647339162b2b",
+    "calls": 1,
+    "passed": true
+  },
+  {
+    "id": "S16",
+    "query": "请提供蛋糕的烘焙菜谱。",
+    "expected": "out_of_scope",
+    "status": "out_of_scope",
+    "response": "该问题超出地区冲突与国际新闻问答范围，请改问相关新闻。",
+    "citations": [],
+    "runId": "15d18959-1581-4792-b213-1947ac5f7bcf",
+    "calls": 0,
+    "passed": true
+  }
+]

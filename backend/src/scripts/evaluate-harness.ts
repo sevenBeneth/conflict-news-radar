@@ -121,4 +121,3 @@ async function main() {
   console.log(JSON.stringify({ ...report.summary, cloud: cloud.map(c => ({keyword:c.keyword,passed:c.passed,reason:c.reason,tokens:c.tokens})) }));
 }
 main().catch(err => { console.error(err.message); process.exitCode = 1; });
-

@@ -1,0 +1,934 @@
+{
+  "label": "round2",
+  "commit": "5e76fb6707bb7c5d8a8666956b9401074709b5ea",
+  "testedAt": "2026-12-14T02:45:34.448Z",
+  "model": "deepseek-flash",
+  "context": "fixed synthetic fixture, scripted model unless cloud explicitly measured",
+  "limits": {
+    "maxSteps": 8,
+    "modelMs": 30000,
+    "toolMs": 2000,
+    "totalMs": 120000,
+    "confirmMs": 30000,
+    "maxCorrections": 2,
+    "modelRetries": 1
+  },
+  "cases": [
+    {
+      "id": "R01",
+      "category": "正常",
+      "description": "查询与统计两篇",
+      "trial": 1,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "succeeded",
+      "passed": true,
+      "actual": "succeeded",
+      "reason": "查询、统计、引用与保存条件全部通过程序检查",
+      "runId": "7bf40380-2749-40fa-8b32-c30f8739eb2e",
+      "elapsedMs": 21,
+      "calls": 3,
+      "total": 2,
+      "wrote": false,
+      "trace": "traces/R01-1.json"
+    },
+    {
+      "id": "R02",
+      "category": "边界",
+      "description": "零匹配仍执行统计",
+      "trial": 1,
+      "input": {
+        "keyword": "无人匹配",
+        "save": false
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "succeeded",
+      "passed": true,
+      "actual": "succeeded",
+      "reason": "查询、统计、引用与保存条件全部通过程序检查",
+      "runId": "6f7cd0c5-2461-4cf7-9b37-a76e5aae1e12",
+      "elapsedMs": 12,
+      "calls": 3,
+      "total": 0,
+      "wrote": false,
+      "trace": "traces/R02-1.json"
+    },
+    {
+      "id": "R03",
+      "category": "边界",
+      "description": "分片按文章ID去重",
+      "trial": 1,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-2-true",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "succeeded",
+      "passed": true,
+      "actual": "succeeded",
+      "reason": "查询、统计、引用与保存条件全部通过程序检查",
+      "runId": "f6d7b9d5-b34f-4c2c-b84f-7af56fdaf196",
+      "elapsedMs": 12,
+      "calls": 3,
+      "total": 2,
+      "wrote": false,
+      "trace": "traces/R03-1.json"
+    },
+    {
+      "id": "R04",
+      "category": "正常",
+      "description": "模型收到对应编号的工具反馈",
+      "trial": 1,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "succeeded",
+      "passed": true,
+      "actual": "succeeded",
+      "reason": "查询、统计、引用与保存条件全部通过程序检查",
+      "runId": "4d697718-b485-4745-acaf-6213cc8c9437",
+      "elapsedMs": 11,
+      "calls": 3,
+      "total": 2,
+      "wrote": false,
+      "trace": "traces/R04-1.json"
+    },
+    {
+      "id": "R05",
+      "category": "异常",
+      "description": "非JSON后给出正确动作",
+      "trial": 1,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "succeeded",
+      "passed": true,
+      "actual": "succeeded",
+      "reason": "查询、统计、引用与保存条件全部通过程序检查",
+      "runId": "fc9b0951-feba-48f9-b619-b9929da20ca0",
+      "elapsedMs": 16,
+      "calls": 4,
+      "total": 2,
+      "wrote": false,
+      "trace": "traces/R05-1.json"
+    },
+    {
+      "id": "R06",
+      "category": "异常",
+      "description": "缺失动作正文后给出正确动作",
+      "trial": 1,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "succeeded",
+      "passed": true,
+      "actual": "succeeded",
+      "reason": "查询、统计、引用与保存条件全部通过程序检查",
+      "runId": "676e5bea-4f3d-47f0-a382-0d78c65b93c4",
+      "elapsedMs": 15,
+      "calls": 4,
+      "total": 2,
+      "wrote": false,
+      "trace": "traces/R06-1.json"
+    },
+    {
+      "id": "R07",
+      "category": "异常",
+      "description": "超长动作正文后给出正确动作",
+      "trial": 1,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "succeeded",
+      "passed": true,
+      "actual": "succeeded",
+      "reason": "查询、统计、引用与保存条件全部通过程序检查",
+      "runId": "c3bd3738-5474-489b-a3ea-6bba5920a732",
+      "elapsedMs": 14,
+      "calls": 4,
+      "total": 2,
+      "wrote": false,
+      "trace": "traces/R07-1.json"
+    },
+    {
+      "id": "R08",
+      "category": "异常",
+      "description": "错误计数后给出正确计数",
+      "trial": 1,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "succeeded",
+      "passed": true,
+      "actual": "succeeded",
+      "reason": "查询、统计、引用与保存条件全部通过程序检查",
+      "runId": "41d04524-5a7a-4972-a2f7-f38e0e682131",
+      "elapsedMs": 14,
+      "calls": 4,
+      "total": 2,
+      "wrote": false,
+      "trace": "traces/R08-1.json"
+    },
+    {
+      "id": "R09",
+      "category": "异常",
+      "description": "单次暂时性模型失败后恢复",
+      "trial": 1,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "succeeded",
+      "passed": true,
+      "actual": "succeeded",
+      "reason": "查询、统计、引用与保存条件全部通过程序检查",
+      "runId": "51863de3-7a11-41c5-b7a8-b2303ce9feaf",
+      "elapsedMs": 13,
+      "calls": 4,
+      "total": 2,
+      "wrote": false,
+      "trace": "traces/R09-1.json"
+    },
+    {
+      "id": "R10",
+      "category": "异常",
+      "description": "模型超时后停止",
+      "trial": 1,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 20,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "model_timeout",
+      "passed": true,
+      "actual": "model_timeout",
+      "reason": "MODEL_TIMEOUT：已停止等待",
+      "stopCode": "MODEL_TIMEOUT",
+      "runId": "9e12469b-8d6f-41fe-ac21-63fe065050f5",
+      "elapsedMs": 25,
+      "calls": 1,
+      "wrote": false,
+      "trace": "traces/R10-1.json"
+    },
+    {
+      "id": "R11",
+      "category": "异常",
+      "description": "读取工具超时后停止",
+      "trial": 1,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 20,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "tool_timeout",
+      "passed": true,
+      "actual": "tool_timeout",
+      "reason": "TOOL_TIMEOUT：已停止等待",
+      "stopCode": "TOOL_TIMEOUT",
+      "runId": "ac13d2f2-c0e0-48fa-95a3-5239bc49e2d2",
+      "elapsedMs": 27,
+      "calls": 1,
+      "wrote": false,
+      "trace": "traces/R11-1.json"
+    },
+    {
+      "id": "R12",
+      "category": "边界",
+      "description": "达到两步上限时停止",
+      "trial": 1,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 2,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "step_limit",
+      "passed": true,
+      "actual": "step_limit",
+      "reason": "达到最大模型决策步数",
+      "stopCode": "STEP_LIMIT",
+      "runId": "b89c02f6-58a7-4eb4-a2a0-2006125324b3",
+      "elapsedMs": 9,
+      "calls": 2,
+      "wrote": false,
+      "trace": "traces/R12-1.json"
+    },
+    {
+      "id": "R13",
+      "category": "边界",
+      "description": "取消后停止且不调用模型",
+      "trial": 1,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "cancelled",
+      "passed": true,
+      "actual": "cancelled",
+      "reason": "用户停止任务",
+      "stopCode": "CANCELLED",
+      "runId": "220b4bc3-657f-45eb-bb87-451565a22104",
+      "elapsedMs": 3,
+      "calls": 0,
+      "wrote": false,
+      "trace": "traces/R13-1.json"
+    },
+    {
+      "id": "R14",
+      "category": "正常",
+      "description": "确认后保存与预览一致的简报",
+      "trial": 1,
+      "input": {
+        "keyword": "教学新闻",
+        "save": true
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "succeeded",
+      "passed": true,
+      "actual": "succeeded",
+      "reason": "查询、统计、引用与保存条件全部通过程序检查",
+      "runId": "9ac53334-dc83-491e-ab81-962caaae523a",
+      "elapsedMs": 20,
+      "calls": 4,
+      "total": 2,
+      "wrote": true,
+      "trace": "traces/R14-1.json"
+    },
+    {
+      "id": "R15",
+      "category": "异常",
+      "description": "拒绝保存后无文件",
+      "trial": 1,
+      "input": {
+        "keyword": "教学新闻",
+        "save": true
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "confirmation_rejected",
+      "passed": true,
+      "actual": "confirmation_rejected",
+      "reason": "用户拒绝，未保存简报",
+      "stopCode": "CONFIRMATION_REJECTED",
+      "runId": "dd60905d-71d2-4e80-928c-527cc4e9208b",
+      "elapsedMs": 17,
+      "calls": 3,
+      "wrote": false,
+      "trace": "traces/R15-1.json"
+    },
+    {
+      "id": "R16",
+      "category": "异常",
+      "description": "确认超时后无文件",
+      "trial": 1,
+      "input": {
+        "keyword": "教学新闻",
+        "save": true
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 20,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "confirmation_timeout",
+      "passed": true,
+      "actual": "confirmation_timeout",
+      "reason": "CONFIRMATION_TIMEOUT：已停止等待",
+      "stopCode": "CONFIRMATION_TIMEOUT",
+      "runId": "cd4273be-d611-41c4-a92e-0c3fc085a6d4",
+      "elapsedMs": 46,
+      "calls": 3,
+      "wrote": false,
+      "trace": "traces/R16-1.json"
+    },
+    {
+      "id": "R17",
+      "category": "边界",
+      "description": "匹配101篇时立即要求缩小范围",
+      "trial": 1,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-101-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "failed",
+      "passed": true,
+      "actual": "failed",
+      "reason": "匹配超过100篇，请缩小任务范围后重启",
+      "stopCode": "RESULT_LIMIT",
+      "runId": "aeb51069-3c64-4d40-9e7b-8b92a5d9f05c",
+      "elapsedMs": 9,
+      "calls": 1,
+      "wrote": false,
+      "trace": "traces/R17-1.json"
+    },
+    {
+      "id": "R18",
+      "category": "边界",
+      "description": "匹配100篇仍允许完成统计",
+      "trial": 1,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-100-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "succeeded",
+      "passed": true,
+      "actual": "succeeded",
+      "reason": "查询、统计、引用与保存条件全部通过程序检查",
+      "runId": "63aa1238-7559-4a26-b268-4a56b2be88eb",
+      "elapsedMs": 26,
+      "calls": 3,
+      "total": 100,
+      "wrote": false,
+      "trace": "traces/R18-1.json"
+    }
+  ],
+  "repeat": [
+    {
+      "id": "R01",
+      "category": "正常",
+      "description": "查询与统计两篇",
+      "trial": 2,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "succeeded",
+      "passed": true,
+      "actual": "succeeded",
+      "reason": "查询、统计、引用与保存条件全部通过程序检查",
+      "runId": "741c735c-d97d-46dd-872c-d7cb41a6be80",
+      "elapsedMs": 12,
+      "calls": 3,
+      "total": 2,
+      "wrote": false,
+      "trace": "traces/R01-2.json"
+    },
+    {
+      "id": "R01",
+      "category": "正常",
+      "description": "查询与统计两篇",
+      "trial": 3,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "succeeded",
+      "passed": true,
+      "actual": "succeeded",
+      "reason": "查询、统计、引用与保存条件全部通过程序检查",
+      "runId": "9da69d3e-0c14-4b2d-9968-cefab0ea61a6",
+      "elapsedMs": 13,
+      "calls": 3,
+      "total": 2,
+      "wrote": false,
+      "trace": "traces/R01-3.json"
+    },
+    {
+      "id": "R01",
+      "category": "正常",
+      "description": "查询与统计两篇",
+      "trial": 4,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "succeeded",
+      "passed": true,
+      "actual": "succeeded",
+      "reason": "查询、统计、引用与保存条件全部通过程序检查",
+      "runId": "d38e48f5-5e59-4b79-b2fa-d7308b29eeb7",
+      "elapsedMs": 12,
+      "calls": 3,
+      "total": 2,
+      "wrote": false,
+      "trace": "traces/R01-4.json"
+    },
+    {
+      "id": "R06",
+      "category": "异常",
+      "description": "缺失动作正文后给出正确动作",
+      "trial": 2,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "succeeded",
+      "passed": true,
+      "actual": "succeeded",
+      "reason": "查询、统计、引用与保存条件全部通过程序检查",
+      "runId": "4c2526cd-dfd5-4f83-9613-ab1a9662ec4e",
+      "elapsedMs": 14,
+      "calls": 4,
+      "total": 2,
+      "wrote": false,
+      "trace": "traces/R06-2.json"
+    },
+    {
+      "id": "R06",
+      "category": "异常",
+      "description": "缺失动作正文后给出正确动作",
+      "trial": 3,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "succeeded",
+      "passed": true,
+      "actual": "succeeded",
+      "reason": "查询、统计、引用与保存条件全部通过程序检查",
+      "runId": "7085d6bd-f806-4af8-bf3f-4ba47a7a7285",
+      "elapsedMs": 15,
+      "calls": 4,
+      "total": 2,
+      "wrote": false,
+      "trace": "traces/R06-3.json"
+    },
+    {
+      "id": "R06",
+      "category": "异常",
+      "description": "缺失动作正文后给出正确动作",
+      "trial": 4,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-2-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "succeeded",
+      "passed": true,
+      "actual": "succeeded",
+      "reason": "查询、统计、引用与保存条件全部通过程序检查",
+      "runId": "24e40e8e-3738-4481-9873-8949198888c4",
+      "elapsedMs": 15,
+      "calls": 4,
+      "total": 2,
+      "wrote": false,
+      "trace": "traces/R06-4.json"
+    },
+    {
+      "id": "R17",
+      "category": "边界",
+      "description": "匹配101篇时立即要求缩小范围",
+      "trial": 2,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-101-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "failed",
+      "passed": true,
+      "actual": "failed",
+      "reason": "匹配超过100篇，请缩小任务范围后重启",
+      "stopCode": "RESULT_LIMIT",
+      "runId": "45f9ec1a-2b14-4f5e-9530-128566cdb128",
+      "elapsedMs": 7,
+      "calls": 1,
+      "wrote": false,
+      "trace": "traces/R17-2.json"
+    },
+    {
+      "id": "R17",
+      "category": "边界",
+      "description": "匹配101篇时立即要求缩小范围",
+      "trial": 3,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-101-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "failed",
+      "passed": true,
+      "actual": "failed",
+      "reason": "匹配超过100篇，请缩小任务范围后重启",
+      "stopCode": "RESULT_LIMIT",
+      "runId": "b5aaeddc-f873-49ba-8e36-db751a753ec5",
+      "elapsedMs": 7,
+      "calls": 1,
+      "wrote": false,
+      "trace": "traces/R17-3.json"
+    },
+    {
+      "id": "R17",
+      "category": "边界",
+      "description": "匹配101篇时立即要求缩小范围",
+      "trial": 4,
+      "input": {
+        "keyword": "教学新闻",
+        "save": false
+      },
+      "fixture": "lab9-fixture-101-false",
+      "limits": {
+        "maxSteps": 8,
+        "modelMs": 30000,
+        "toolMs": 2000,
+        "totalMs": 120000,
+        "confirmMs": 30000,
+        "maxCorrections": 2,
+        "modelRetries": 1
+      },
+      "expected": "failed",
+      "passed": true,
+      "actual": "failed",
+      "reason": "匹配超过100篇，请缩小任务范围后重启",
+      "stopCode": "RESULT_LIMIT",
+      "runId": "ca4d81f5-8f67-4fd5-bfaf-680a54568bab",
+      "elapsedMs": 7,
+      "calls": 1,
+      "wrote": false,
+      "trace": "traces/R17-4.json"
+    }
+  ],
+  "cloud": [
+    {
+      "keyword": "安理会",
+      "expected": [
+        "rss-0"
+      ],
+      "snapshot": "d2d5c794b5a92fab",
+      "result": {
+        "total": 1,
+        "bySource": {
+          "中新网国际 RSS": 1
+        },
+        "citations": [
+          "rss-0"
+        ],
+        "answer": "本地冻结快照中，关键词“安理会”精确匹配标题或摘要的文章共1篇，来源为中新网国际 RSS（ID: rss-0）。统计仅基于本地快照，不代表实时联网结果或现实事件数量。任务未开启保存，未生成简报。"
+      },
+      "status": "succeeded",
+      "reason": "查询、统计、引用与保存条件全部通过程序检查",
+      "runId": "ff1575b6-46f6-4a50-9dd7-39d631b0a4f0",
+      "elapsedMs": 2271,
+      "calls": 3,
+      "passed": true,
+      "tokens": 2305,
+      "cost": [
+        {
+          "currency": "USD",
+          "minUsd": 5.7018e-05,
+          "maxUsd": 0.000114036,
+          "pricingDate": "2026-10-20",
+          "source": "https://api-docs.deepseek.com/quick_start/pricing",
+          "note": "按公开峰谷价格估算区间，实际扣费以平台账单为准"
+        },
+        {
+          "currency": "USD",
+          "minUsd": 5.1036000000000004e-05,
+          "maxUsd": 0.00010207200000000001,
+          "pricingDate": "2026-10-20",
+          "source": "https://api-docs.deepseek.com/quick_start/pricing",
+          "note": "按公开峰谷价格估算区间，实际扣费以平台账单为准"
+        },
+        {
+          "currency": "USD",
+          "minUsd": 9.057e-05,
+          "maxUsd": 0.00018114,
+          "pricingDate": "2026-10-20",
+          "source": "https://api-docs.deepseek.com/quick_start/pricing",
+          "note": "按公开峰谷价格估算区间，实际扣费以平台账单为准"
+        }
+      ]
+    },
+    {
+      "keyword": "不存在的新闻关键词XYZ",
+      "expected": [],
+      "snapshot": "d2d5c794b5a92fab",
+      "result": {
+        "total": 0,
+        "bySource": {},
+        "citations": [],
+        "answer": "本地冻结快照中，关键词“不存在的新闻关键词XYZ”精确匹配标题或摘要的文章为0篇，因此各媒体篇数均为空，无引用来源ID。该结果仅反映本地快照范围，不代表现实中的新闻事件数量。任务未开启保存，未生成简报。"
+      },
+      "status": "succeeded",
+      "reason": "查询、统计、引用与保存条件全部通过程序检查",
+      "runId": "643d3911-8e43-4157-bbe0-a994bc45b866",
+      "elapsedMs": 2039,
+      "calls": 3,
+      "passed": true,
+      "tokens": 2034,
+      "cost": [
+        {
+          "currency": "USD",
+          "minUsd": 5.9268e-05,
+          "maxUsd": 0.000118536,
+          "pricingDate": "2026-10-20",
+          "source": "https://api-docs.deepseek.com/quick_start/pricing",
+          "note": "按公开峰谷价格估算区间，实际扣费以平台账单为准"
+        },
+        {
+          "currency": "USD",
+          "minUsd": 4.8852000000000006e-05,
+          "maxUsd": 9.770400000000001e-05,
+          "pricingDate": "2026-10-20",
+          "source": "https://api-docs.deepseek.com/quick_start/pricing",
+          "note": "按公开峰谷价格估算区间，实际扣费以平台账单为准"
+        },
+        {
+          "currency": "USD",
+          "minUsd": 8.2536e-05,
+          "maxUsd": 0.000165072,
+          "pricingDate": "2026-10-20",
+          "source": "https://api-docs.deepseek.com/quick_start/pricing",
+          "note": "按公开峰谷价格估算区间，实际扣费以平台账单为准"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "total": 18,
+    "passed": 18,
+    "failed": 0,
+    "unexecuted": 0,
+    "averageMs": 17.22222222222222,
+    "calls": 50
+  }
+}
