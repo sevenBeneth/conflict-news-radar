@@ -500,6 +500,7 @@ export async function runAgent(
             "CONFIRMATION_TIMEOUT",
             "WRITE_UNKNOWN",
             "WRITE_CONFLICT",
+            "RESULT_LIMIT",
           ].includes(err.code)
         )
           throw err;
