@@ -103,7 +103,7 @@ export async function deepseekDecision(
       `${(process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/$/, "")}/chat/completions`,
       {
         model: modelName(),
-        messages,
+        messages: modelMessages(messages),
         temperature: 0.2,
         thinking: { type: "disabled" },
         max_tokens: 2000,
@@ -169,16 +169,42 @@ export async function bounded<T>(
     parent.removeEventListener("abort", cancel);
   }
 }
-function redact(value: unknown): unknown {
-  let s = JSON.stringify(value);
-  if (s === undefined) return null;
+function redactText(text: string): string {
   const secret = process.env.DEEPSEEK_API_KEY;
-  if (secret) s = s.split(secret).join("[REDACTED]");
-  s = s
+  const safeText = secret ? text.split(secret).join("[REDACTED]") : text;
+  return safeText
     .replace(/sk-[A-Za-z0-9_-]{12,}/g, "[KEY]")
     .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[EMAIL]")
     .replace(/\b1[3-9]\d{9}\b/g, "[PHONE]");
-  return JSON.parse(s);
+}
+function redact<T>(value: T): T {
+  if (typeof value === "string") return redactText(value) as T;
+  if (Array.isArray(value)) return value.map(item => redact(item)) as T;
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [redactText(key), redact(item)])) as T;
+  }
+  return value;
+}
+
+/** Send only the records needed to choose the next tool or produce the final count. */
+export function modelMessages(messages: Message[]): Message[] {
+  return messages.map(message => {
+    if (message.role !== "user") return { ...message, content: redactText(message.content) };
+    let payload;
+    try { payload = JSON.parse(message.content); }
+    catch { return { ...message, content: redactText(message.content) }; }
+    if (payload?.type === "tool_result" && payload.tool === "query_news" && payload.result?.ok) {
+      const { total, records } = payload.result.data;
+      payload.result.data = {
+        total,
+        records: records.map(({ id, source }: { id: string; source: string }) => ({ id, source })),
+      };
+    }
+    if (payload?.type === "tool_result" && payload.tool === "save_brief" && payload.result?.ok) {
+      payload.result.data = { saved: true };
+    }
+    return { ...message, content: JSON.stringify(redact(payload)) };
+  });
 }
 function exact(x: any, names: string[]) {
   return (

@@ -1,0 +1,325 @@
+TAP version 13
+# Subtest: D01 query projection keeps identity and removes unused article fields
+ok 1 - D01 query projection keeps identity and removes unused article fields
+  ---
+  duration_ms: 3.812
+  type: 'test'
+  ...
+# Subtest: D02 serialized task fields redact synthetic contact data
+ok 2 - D02 serialized task fields redact synthetic contact data
+  ---
+  duration_ms: 0.35
+  type: 'test'
+  ...
+# Subtest: D03 write acknowledgement does not disclose local path or file hash
+ok 3 - D03 write acknowledgement does not disclose local path or file hash
+  ---
+  duration_ms: 0.2549
+  type: 'test'
+  ...
+# Subtest: D04 statistics remain available in the next request
+ok 4 - D04 statistics remain available in the next request
+  ---
+  duration_ms: 0.238
+  type: 'test'
+  ...
+# Subtest: D05 valid task input is accepted and invalid input is rejected
+ok 5 - D05 valid task input is accepted and invalid input is rejected
+  ---
+  duration_ms: 0.5266
+  type: 'test'
+  ...
+# Subtest: D06 conflicting brief is rejected and original bytes stay intact
+ok 6 - D06 conflicting brief is rejected and original bytes stay intact
+  ---
+  duration_ms: 6.3883
+  type: 'test'
+  ...
+# Subtest: 工具与Harness边界验证（模型及确认故障使用模拟）
+    # Subtest: 工具直测：正确参数与错误参数
+    ok 1 - 工具直测：正确参数与错误参数
+      ---
+      duration_ms: 1.879
+      type: 'test'
+      ...
+    # Subtest: 正常循环把工具结果加入后续模型上下文
+    ok 2 - 正常循环把工具结果加入后续模型上下文
+      ---
+      duration_ms: 20.9914
+      type: 'test'
+      ...
+    # Subtest: 参数错误反馈模型并有限修正
+    ok 3 - 参数错误反馈模型并有限修正
+      ---
+      duration_ms: 23.6169
+      type: 'test'
+      ...
+    # Subtest: 工具异常反馈且可以纠正一次
+    ok 4 - 工具异常反馈且可以纠正一次
+      ---
+      duration_ms: 23.7148
+      type: 'test'
+      ...
+    # Subtest: 伪造最终结果不能成功
+    ok 5 - 伪造最终结果不能成功
+      ---
+      duration_ms: 25.2392
+      type: 'test'
+      ...
+    # Subtest: 未查询即宣称完成不能成功
+    ok 6 - 未查询即宣称完成不能成功
+      ---
+      duration_ms: 15.4506
+      type: 'test'
+      ...
+    # Subtest: 达到步数上限停止
+    ok 7 - 达到步数上限停止
+      ---
+      duration_ms: 12.0591
+      type: 'test'
+      ...
+    # Subtest: 工具超时不接受迟到结果
+    ok 8 - 工具超时不接受迟到结果
+      ---
+      duration_ms: 20.8147
+      type: 'test'
+      ...
+    # Subtest: 模型超时停止
+    ok 9 - 模型超时停止
+      ---
+      duration_ms: 25.5957
+      type: 'test'
+      ...
+    # Subtest: 总时限中止模型等待
+    ok 10 - 总时限中止模型等待
+      ---
+      duration_ms: 15.1755
+      type: 'test'
+      ...
+    # Subtest: 模型网络失败仅重试一次
+    ok 11 - 模型网络失败仅重试一次
+      ---
+      duration_ms: 8.2104
+      type: 'test'
+      ...
+    # Subtest: 用户停止任务取消运行
+    ok 12 - 用户停止任务取消运行
+      ---
+      duration_ms: 4.3492
+      type: 'test'
+      ...
+    # Subtest: 人工确认模拟：yes
+    ok 13 - 人工确认模拟：yes
+      ---
+      duration_ms: 28.9898
+      type: 'test'
+      ...
+    # Subtest: 人工确认模拟：no
+    ok 14 - 人工确认模拟：no
+      ---
+      duration_ms: 23.5383
+      type: 'test'
+      ...
+    # Subtest: 人工确认模拟：timeout
+    ok 15 - 人工确认模拟：timeout
+      ---
+      duration_ms: 44.8415
+      type: 'test'
+      ...
+    # Subtest: 未授权任务不进入保存确认
+    ok 16 - 未授权任务不进入保存确认
+      ---
+      duration_ms: 30.1541
+      type: 'test'
+      ...
+    # Subtest: 任意路径不能作为保存参数
+    ok 17 - 任意路径不能作为保存参数
+      ---
+      duration_ms: 30.1629
+      type: 'test'
+      ...
+    # Subtest: 拒绝包含知识库外或重复ID的统计
+    ok 18 - 拒绝包含知识库外或重复ID的统计
+      ---
+      duration_ms: 0.3866
+      type: 'test'
+      ...
+    1..18
+ok 7 - 工具与Harness边界验证（模型及确认故障使用模拟）
+  ---
+  duration_ms: 379.7911
+  type: 'test'
+  ...
+# Subtest: task HTTP integration: real input, retrieval, storage, simulated model and timing faults
+    # Subtest: E01 正常提问经过检索和校验后完成
+    ok 1 - E01 正常提问经过检索和校验后完成
+      ---
+      duration_ms: 100.7837
+      type: 'test'
+      ...
+    # Subtest: E02 空问题与反向日期由后端拒绝
+    ok 2 - E02 空问题与反向日期由后端拒绝
+      ---
+      duration_ms: 9.9215
+      type: 'test'
+      ...
+    # Subtest: E03 重复提交同一编号不重复调用
+    ok 3 - E03 重复提交同一编号不重复调用
+      ---
+      duration_ms: 37.0434
+      type: 'test'
+      ...
+    # Subtest: E04 同一编号不同问题返回冲突
+    ok 4 - E04 同一编号不同问题返回冲突
+      ---
+      duration_ms: 4.5883
+      type: 'test'
+      ...
+    # Subtest: E05 不同任务反序返回仍保持输入结果对应
+    ok 5 - E05 不同任务反序返回仍保持输入结果对应
+      ---
+      duration_ms: 28.2045
+      type: 'test'
+      ...
+    # Subtest: E06 取消后迟到结果不可覆盖取消状态
+    ok 6 - E06 取消后迟到结果不可覆盖取消状态
+      ---
+      duration_ms: 43.928
+      type: 'test'
+      ...
+    # Subtest: E07 模型超时明确失败且可新任务重试
+    ok 7 - E07 模型超时明确失败且可新任务重试
+      ---
+      duration_ms: 60.1083
+      type: 'test'
+      ...
+    # Subtest: E08 网络异常与无效输出均不能保存假答案
+    ok 8 - E08 网络异常与无效输出均不能保存假答案
+      ---
+      duration_ms: 64.3319
+      type: 'test'
+      ...
+    # Subtest: E09 空检索提供无AI降级且不收费调用
+    ok 9 - E09 空检索提供无AI降级且不收费调用
+      ---
+      duration_ms: 28.1513
+      type: 'test'
+      ...
+    # Subtest: E10 编辑保存幂等且重新加载后恢复
+    ok 10 - E10 编辑保存幂等且重新加载后恢复
+      ---
+      duration_ms: 10.9274
+      type: 'test'
+      ...
+    # Subtest: E11 其他访问标识不能读取或修改任务
+    ok 11 - E11 其他访问标识不能读取或修改任务
+      ---
+      duration_ms: 6.4602
+      type: 'test'
+      ...
+    # Subtest: E12 重启将未完成任务标记为中断
+    ok 12 - E12 重启将未完成任务标记为中断
+      ---
+      duration_ms: 8.6466
+      type: 'test'
+      ...
+    # Subtest: E13 删除任务后不可恢复或重复保存
+    ok 13 - E13 删除任务后不可恢复或重复保存
+      ---
+      duration_ms: 50.0647
+      type: 'test'
+      ...
+    # Subtest: E14 七天保留期清理完成任务
+    ok 14 - E14 七天保留期清理完成任务
+      ---
+      duration_ms: 10.8705
+      type: 'test'
+      ...
+    1..14
+ok 8 - task HTTP integration: real input, retrieval, storage, simulated model and timing faults
+  ---
+  duration_ms: 530.6403
+  type: 'test'
+  ...
+# Subtest: local knowledge, independent contexts, citation validation and network failures
+    # Subtest: deduplication, relevance and date filters
+    ok 1 - deduplication, relevance and date filters
+      ---
+      duration_ms: 3.8572
+      type: 'test'
+      ...
+    # Subtest: sentence boundaries survive chunking
+    ok 2 - sentence boundaries survive chunking
+      ---
+      duration_ms: 0.6876
+      type: 'test'
+      ...
+    # Subtest: shared publication dates do not count as topic relevance
+    ok 3 - shared publication dates do not count as topic relevance
+      ---
+      duration_ms: 0.2656
+      type: 'test'
+      ...
+    # Subtest: every answer retrieves evidence and uses an independent context
+    ok 4 - every answer retrieves evidence and uses an independent context
+      ---
+      duration_ms: 23.0342
+      type: 'test'
+      ...
+    # Subtest: HTTP defaults to retrieval and rejects removed modes before model calls
+    ok 5 - HTTP defaults to retrieval and rejects removed modes before model calls
+      ---
+      duration_ms: 93.9511
+      type: 'test'
+      ...
+    # Subtest: empty filtered retrieval does not call the cloud or invent evidence
+    ok 6 - empty filtered retrieval does not call the cloud or invent evidence
+      ---
+      duration_ms: 15.3478
+      type: 'test'
+      ...
+    # Subtest: invented citations are rejected
+    ok 7 - invented citations are rejected
+      ---
+      duration_ms: 5.7938
+      type: 'test'
+      ...
+    # Subtest: malformed JSON is rejected
+    ok 8 - malformed JSON is rejected
+      ---
+      duration_ms: 5.1285
+      type: 'test'
+      ...
+    # Subtest: cached input cost and unknown models are handled explicitly
+    ok 9 - cached input cost and unknown models are handled explicitly
+      ---
+      duration_ms: 0.4248
+      type: 'test'
+      ...
+    # Subtest: connection failures are explicit and logged without credentials
+    ok 10 - connection failures are explicit and logged without credentials
+      ---
+      duration_ms: 7.9921
+      type: 'test'
+      ...
+    # Subtest: timeouts and missing configuration have distinct errors
+    ok 11 - timeouts and missing configuration have distinct errors
+      ---
+      duration_ms: 8.8699
+      type: 'test'
+      ...
+    1..11
+ok 9 - local knowledge, independent contexts, citation validation and network failures
+  ---
+  duration_ms: 195.8838
+  type: 'test'
+  ...
+1..9
+# tests 52
+# suites 0
+# pass 52
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1614.3229
