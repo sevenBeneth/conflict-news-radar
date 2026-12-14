@@ -117,8 +117,6 @@ export async function deepseekDecision(
       },
     );
     const content = data.choices?.[0]?.message?.content;
-    if (typeof content !== "string" || content.length > 16000)
-      throw new AgentFault("MODEL_PROTOCOL", "模型未返回受限文本内容");
     return { content, model: data.model, usage: data.usage };
   } catch (e) {
     if (e instanceof AgentFault) throw e;
@@ -366,14 +364,16 @@ export async function runAgent(
         }
       }
       checkpoint();
-      emit("model_response", response);
-      if (!response || response.content.length > 16000)
-        throw new AgentFault("MODEL_PROTOCOL", "模型输出过长或为空");
-      run.messages.push({ role: "assistant", content: response.content });
+      const content = response?.content;
+      const validContent = typeof content === "string" && content.length <= 16000;
+      emit("model_response", validContent ? response : { model: response?.model, usage: response?.usage, invalidContent: true });
       try {
+        if (!validContent)
+          throw new AgentFault("MODEL_PROTOCOL", "模型未返回受限文本内容");
+        run.messages.push({ role: "assistant", content });
         let action: any;
         try {
-          action = JSON.parse(response.content);
+          action = JSON.parse(content);
         } catch {
           throw new AgentFault("MODEL_PROTOCOL", "需要有效JSON对象");
         }
