@@ -79,7 +79,7 @@ export function getIO(): SocketIOServer { return io; }
 const zones = [
   {name:"加沙", lat:31.42, lng:34.37, radius:35000, area:"加沙(?:地带)?"},
   {name:"霍尔木兹海峡", lat:26.56, lng:56.25, radius:95000, area:"霍尔木兹海峡"},
-  {name:"也门萨那", lat:15.35, lng:44.21, radius:55000, area:"(?:也门(?:首都)?)?萨那|也门"},
+  {name:"也门塔伊兹省", lat:13.4115, lng:43.5571, radius:55000, area:"(?:也门)?塔伊兹(?:省)?"},
   {name:"乌克兰东部", lat:48.48, lng:38.12, radius:175000, area:"乌克兰东部|乌东|顿巴斯|俄乌"},
 ];
 async function activeHotspots() {
