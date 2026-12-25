@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   MapContainer as LeafletMap,
-  TileLayer,
+  Circle, CircleMarker, Tooltip, TileLayer,
   ZoomControl,
   useMap,
 } from "react-leaflet";
@@ -14,68 +14,48 @@ import {
   DEFAULT_MAP_CENTER,
   DEFAULT_MAP_ZOOM,
   DEFAULT_TILE_KEY,
-  TIANDITU_KEY,
+
   getTileSubdomains,
 } from "@/lib/constants";
-import AircraftLayer from "./AircraftLayer";
-import VesselLayer from "./VesselLayer";
-import ConflictLayer from "./ConflictLayer";
 import NewsLayer from "./NewsLayer";
 import LayerControls from "./LayerControls";
 import TimelineControl from "./TimelineControl";
 
-/**
- * 同步底图图层。
- *
- * 要点：
- *   · 天地图瓦片使用 t0–t7 共 8 个子域，高德使用 1–4，需按底图传入
- *     subdomains，否则 {s} 占位不会被替换，瓦片全部 404。
- *   · 未配置天地图 Key 时，若当前底图属于天地图系列（requiresKey），
- *     自动回退到免 Key 的高德底图，避免地图整片空白。
- *   · 底图若为 GCJ-02（高德），数据图层需按其坐标系偏移绘制；
- *     该换算在各数据图层内通过 getTileCoordSystem() + toMapCoord() 完成。
- */
-function resolveTileLayer(activeTileLayer: string) {
-  const requested =
-    MAP_TILE_LAYERS[activeTileLayer] ?? MAP_TILE_LAYERS[DEFAULT_TILE_KEY];
-  // 天地图 Key 缺失时回退，保证地图始终有底图可显示
-  if (requested?.requiresKey && !TIANDITU_KEY) {
-    return MAP_TILE_LAYERS.amapVector;
-  }
-  return requested;
-}
-
-/** Syncs the tile layer when activeTileLayer changes */
-function TileLayerSync() {
-  const activeTileLayer = useAppStore((s) => s.activeTileLayer);
-  const layers = useAppStore((s) => s.layers);
+function MapResize() {
   const map = useMap();
-
-  // Nothing to sync here for TileLayer — handled by conditional rendering
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize({ debounceMoveend: true }));
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
   return null;
 }
 
 export default function MapContainer() {
-  const { layers, activeTileLayer } = useAppStore();
-
-  const tileConfig = resolveTileLayer(activeTileLayer);
-  const tileSubdomains = getTileSubdomains(
-    Object.keys(MAP_TILE_LAYERS).find(
-      (k) => MAP_TILE_LAYERS[k] === tileConfig
-    ) ?? DEFAULT_TILE_KEY
-  );
-
-  // 卫星叠加层：同样需要子域；天地图 Key 缺失时回退高德影像
-  const satelliteConfig =
-    TIANDITU_KEY || !MAP_TILE_LAYERS.satellite.requiresKey
-      ? MAP_TILE_LAYERS.satellite
-      : MAP_TILE_LAYERS.amapSatellite;
-  const satelliteSubdomains = satelliteConfig.url.includes("tianditu.gov.cn")
-    ? "01234567"
-    : "1234";
-  const satelliteKey = satelliteConfig.url.includes("tianditu.gov.cn")
-    ? "satellite"
-    : "amapSatellite";
+  const { layers, activeTileLayer, setActiveTileLayer, hotspots } = useAppStore();
+  const [status, setStatus] = useState("连接天地图中…");
+  const [attempt, retry] = useState(0);
+  const failures = useRef(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/tianditu?layer=vec&x=5&y=3&z=3", {signal:controller.signal,cache:"no-store"})
+      .then(async r => {
+        if (r.ok && r.headers.get("content-type")?.startsWith("image/")) {
+          await r.blob();
+          if (controller.signal.aborted) return;
+          setStatus("");
+          if (useAppStore.getState().activeTileLayer === "amapVector") setActiveTileLayer("vec");
+        } else setStatus(r.status===503 ? "未配置天地图" : `天地图请求失败 (${r.status})`);
+      }).catch(() => { if (!controller.signal.aborted) setStatus("天地图连接失败"); });
+    return () => controller.abort();
+  },[attempt,setActiveTileLayer]);
+  useEffect(() => { failures.current = 0; },[activeTileLayer]);
+  const tileConfig = MAP_TILE_LAYERS[activeTileLayer] || MAP_TILE_LAYERS[DEFAULT_TILE_KEY];
+  const tileSubdomains = getTileSubdomains(activeTileLayer);
+  const satelliteKey = status ? "amapSatellite" : "satellite";
+  const satelliteConfig = MAP_TILE_LAYERS[satelliteKey];
+  const satelliteSubdomains = getTileSubdomains(satelliteKey);
+  const label = activeTileLayer === "vec" ? "cva" : activeTileLayer === "satellite" ? "cia" : "cta";
 
   return (
     <div className="relative w-full h-full">
@@ -95,12 +75,18 @@ export default function MapContainer() {
           attribution={tileConfig.attribution}
           maxZoom={tileConfig.maxZoom ?? 19}
           subdomains={tileSubdomains}
+          eventHandlers={{tileload: () => { failures.current=0; }, tileerror: () => {
+            if (tileConfig.requiresKey && ++failures.current >= 4 && useAppStore.getState().activeTileLayer === activeTileLayer) {
+              setStatus("天地图瓦片加载失败，已切换高德");
+              setActiveTileLayer(activeTileLayer === "satellite" ? "amapSatellite" : "amapVector");
+            }
+          }}}
         />
 
         {/* 卫星叠加层（可切换）*/}
-        {layers.satellite && activeTileLayer !== "satellite" && (
+        {layers.satellite && !["satellite","amapSatellite"].includes(activeTileLayer) && (
           <TileLayer
-            key={satelliteKey}
+            key={`overlay-${satelliteKey}`}
             url={satelliteConfig.url}
             attribution={satelliteConfig.attribution}
             maxZoom={satelliteConfig.maxZoom ?? 19}
@@ -109,23 +95,28 @@ export default function MapContainer() {
           />
         )}
 
+        {tileConfig.requiresKey && <TileLayer key={label} zIndex={3} maxZoom={tileConfig.maxZoom}
+          url={`/api/tianditu?layer=${label}&x={x}&y={y}&z={z}`} />}
+        {layers.conflicts && hotspots.map(h => <Circle key={h.name} center={[h.lat,h.lng]} radius={h.radius}
+          interactive={false} pathOptions={{color:"#ff545e",weight:1.5,fillOpacity:0.18,dashArray:"5 3"}} />)}
+        {layers.conflicts && hotspots.map(h => <CircleMarker key={`pin-${h.name}`} center={[h.lat,h.lng]} radius={6}
+          pathOptions={{color:"#ff9d90",weight:1.5,fillColor:"#ec414a",fillOpacity:0.85}}>
+          <Tooltip permanent direction="bottom" offset={[0,10]} className="zone-name">{h.name}</Tooltip>
+        </CircleMarker>)}
         <ZoomControl position="bottomright" />
-        <TileLayerSync />
+        <MapResize />
 
         {/* Data layers */}
-        {layers.aircraft && <AircraftLayer />}
-        {layers.vessels && <VesselLayer />}
-        {layers.conflicts && <ConflictLayer />}
-        {layers.news && <NewsLayer />}
+        <NewsLayer />
       </LeafletMap>
 
       {/* Layer toggle controls overlay */}
-      <div className="absolute top-4 left-4 z-[1000]">
-        <LayerControls />
+      <div className="absolute top-3 left-3 z-[1100] w-[202px] max-w-[calc(100%-24px)] max-h-[calc(100%-24px)] overflow-y-auto rounded">
+        <LayerControls status={status} retry={() => { setStatus("连接天地图中…"); retry(n=>n+1); }} />
       </div>
 
       {/* Timeline control */}
-      <div className="absolute bottom-12 left-1/2 -translate-x-1/2 z-[1000]">
+      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[1000]">
         <TimelineControl />
       </div>
     </div>

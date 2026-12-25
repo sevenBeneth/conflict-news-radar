@@ -1,6 +1,8 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { pool } from "../db/connection";
 
+import { areaSql, flightLimit } from "../shared/tracking";
+
 const router = Router();
 
 /**
@@ -62,7 +64,7 @@ router.get("/", async (req: Request, res: Response, next: NextFunction) => {
       }
     }
 
-    params.push(5000);
+    params.push(flightLimit);
 
     const query = `
       SELECT
@@ -80,8 +82,8 @@ router.get("/", async (req: Request, res: Response, next: NextFunction) => {
           AND longitude IS NOT NULL
           ${whereExtra}
       ) latest
-      WHERE rn = 1
-      ORDER BY icao24, timestamp DESC
+      WHERE rn = 1 AND ${areaSql}
+      ORDER BY timestamp DESC, icao24
       LIMIT ?
     `;
 

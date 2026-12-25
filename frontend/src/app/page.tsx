@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useWebSocket } from "@/hooks/useWebSocket";
-import { useInitialData } from "@/hooks/useInitialData";
+
 import Header from "@/components/ui/Header";
 import StatusBar from "@/components/ui/StatusBar";
 import RightPanel from "@/components/panels/RightPanel";
@@ -25,10 +25,10 @@ const MapContainer = dynamic(() => import("@/components/Map/MapContainer"), {
 
 export default function DashboardPage() {
   useWebSocket();
-  useInitialData();
+
 
   return (
-    <div className="h-screen flex flex-col bg-background overflow-hidden">
+    <div className="radar-enter h-screen flex flex-col bg-background overflow-hidden">
       {/* Top header bar */}
       <Header />
 

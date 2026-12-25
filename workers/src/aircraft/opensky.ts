@@ -12,6 +12,7 @@
  * 14 squawk, 15 spi, 16 position_source
  */
 
+import { regionalSample, flightLimit } from "../shared/tracking";
 import axios from "axios";
 import { pool } from "../db";
 import { logger } from "../logger";
@@ -50,7 +51,11 @@ function parseStateVectors(raw: unknown[][]): StateVector[] {
     }));
 }
 
+let retryAfter = 0;
+let delaySeconds = 120;
+
 export async function fetchAircraft(): Promise<void> {
+  if (Date.now() < retryAfter) return;
   try {
     const auth =
       USERNAME && PASSWORD
@@ -60,15 +65,18 @@ export async function fetchAircraft(): Promise<void> {
     const response = await axios.get(`${BASE_URL}/states/all`, {
       auth,
       timeout: 30_000,
-      params: { extended: 1 },
+      params: { extended: 1, lamin: 11, lamax: 50, lomin: 27, lomax: 59 },
     });
 
+    delaySeconds = 120;
     if (!response.data?.states) {
       logger.warn("OpenSky returned no states");
       return;
     }
 
-    const vectors = parseStateVectors(response.data.states as unknown[][]);
+    const candidates = parseStateVectors(response.data.states as unknown[][]);
+    candidates.sort((a,b) => Number(a.on_ground) - Number(b.on_ground) || a.icao24.localeCompare(b.icao24));
+    const vectors = regionalSample(candidates, flightLimit);
     logger.info(`OpenSky: received ${vectors.length} aircraft`);
 
     if (vectors.length === 0) return;
@@ -119,7 +127,13 @@ export async function fetchAircraft(): Promise<void> {
   } catch (err) {
     if (axios.isAxiosError(err)) {
       if (err.response?.status === 429) {
-        logger.warn("OpenSky rate limited — backing off");
+        const headers = err.response.headers;
+        const hint = headers["retry-after"] ?? headers["x-rate-limit-retry-after-seconds"];
+        const requested = Number.isFinite(Number(hint)) ? Number(hint) : (Date.parse(hint) - Date.now()) / 1000;
+        const seconds = Math.max(delaySeconds, Math.ceil(requested) || 0);
+        retryAfter = Date.now() + seconds * 1000;
+        delaySeconds = Math.min(1800, delaySeconds * 2);
+        logger.warn(`OpenSky 限流，暂停 ${seconds} 秒后再采集`);
         return;
       }
     }

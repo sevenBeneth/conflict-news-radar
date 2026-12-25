@@ -1,6 +1,8 @@
+import "../env";
+import { reviewNews } from "./review";
 import axios from "axios";
 import { parseStringPromise } from "xml2js";
-import { mkdir, writeFile } from "fs/promises";
+import { mkdir, writeFile, rename } from "fs/promises";
 import path from "path";
 import { createHash } from "crypto";
 async function main() {
@@ -9,7 +11,7 @@ async function main() {
   const xml = await parseStringPromise(response.data);
   const items = xml?.rss?.channel?.[0]?.item;
   if (!Array.isArray(items)) throw new Error("RSS 格式无效");
-  const docs = items
+  const candidates = items
     .filter(
       (x) =>
         x.title?.[0] &&
@@ -33,9 +35,13 @@ async function main() {
       collectedAt: new Date().toISOString(),
       feedUrl: url,
     }));
+  const approved = await reviewNews(candidates.map(doc => ({ ...doc, link: doc.url, summary: doc.text })));
+  const docs = approved.map(({ link, summary, ...doc }) => doc);
+  if (!docs.length) throw new Error("没有通过审核的新闻，保留原快照");
   const target = path.resolve(process.argv[2] || "../backend/data/news.json");
   await mkdir(path.dirname(target), { recursive: true });
-  await writeFile(target, JSON.stringify(docs, null, 2));
+  await writeFile(`${target}.${process.pid}.tmp`, JSON.stringify(docs, null, 2));
+  await rename(`${target}.${process.pid}.tmp`, target);
   console.log(
     `已保存 ${docs.length} 条 RSS 摘要至 ${target}。实验开始后请冻结快照。`,
   );

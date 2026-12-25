@@ -1,95 +1,71 @@
 "use client";
-
-import { useEffect, useRef } from "react";
-import { useMap } from "react-leaflet";
+import {useEffect} from "react";
+import {combatReport, matchesRecord} from '@/lib/reportFilter';
+import {useMap} from "react-leaflet";
 import L from "leaflet";
-import { useAppStore } from "@/store/useAppStore";
-import { formatTimestamp } from "@/lib/utils";
-import { bindHoverPopup } from "./markerHover";
-import type { NewsEvent } from "@/types";
+import {useAppStore} from "@/store/useAppStore";
+import type {NewsEvent,ConflictEvent} from "@/types";
+import {bindHoverPopup} from "./markerHover";
 
-function createNewsIcon(): L.DivIcon {
-  return L.divIcon({
-    html: `
-      <div style="background:#ffd70020;border:1px solid #ffd70060;border-radius:3px;
-                  padding:2px 4px;font-size:9px;color:#ffd700;font-family:monospace;
-                  white-space:nowrap;box-shadow:0 0 8px rgba(255,215,0,0.2);">
-        📡 新闻
-      </div>`,
-    className: "",
-    iconSize: [52, 20],
-    iconAnchor: [26, 10],
-  });
+type Item = {time:number; record:NewsEvent|ConflictEvent};
+function add(parent:HTMLElement,tag:string,text:string){
+  const child=document.createElement(tag);
+  child.textContent=text;
+  parent.append(child);
+  return child;
 }
-
-export default function NewsLayer() {
-  const map = useMap();
-  const { news, filters, setSelectedNews } = useAppStore();
-  const layerGroupRef = useRef<L.LayerGroup | null>(null);
-  const markersRef = useRef<Map<string, L.Marker>>(new Map());
-
-  const filtered = news.filter((n) => {
-    if (n.latitude == null || n.longitude == null) return false;
-    if (filters.region && !n.country?.toLowerCase().includes(filters.region.toLowerCase())) {
-      return false;
+function details(items:Item[]){
+  const root=document.createElement('div');
+  root.className='place-history';
+  const first=items[0].record;
+  add(root,'strong',`${first.country || '报道地点'} · ${items.length} 条${items.length>1?' · 最新在前':''}`);
+  const list=add(root,'section','');
+  list.tabIndex=0;
+  L.DomEvent.disableScrollPropagation(list);
+  L.DomEvent.disableClickPropagation(list);
+  for (const {record:r,time} of items){
+    const card=add(list,'article','');
+    const news='headline' in r;
+    const date=new Date(time).toLocaleDateString('zh-CN');
+    add(card,'small',`${date} · ${news?(combatReport(r)?'交战相关报道':'报道'):'独立冲突事件'} · ${r.source || '未注明媒体'}`);
+    add(card,'h3',news?r.headline:`${r.location || r.country} · ${r.event_type} · ${r.severity}`);
+    add(card,'p',(news?r.summary:r.description) || '');
+    if(!news && r.fatalities) add(card,'span',`死亡人数 ${r.fatalities}`);
+    if(news && r.url && /^https?:\/\//i.test(r.url)){
+      const link=add(card,'a','查看原文 ↗') as HTMLAnchorElement;
+      link.href=r.url; link.target='_blank'; link.rel='noopener noreferrer';
     }
-    return true;
-  });
-
-  useEffect(() => {
-    const group = L.layerGroup().addTo(map);
-    layerGroupRef.current = group;
-    return () => {
-      group.remove();
-      markersRef.current.clear();
-    };
-  }, [map]);
-
-  useEffect(() => {
-    const group = layerGroupRef.current;
-    if (!group) return;
-
-    group.clearLayers();
-    markersRef.current.clear();
-
-    const icon = createNewsIcon();
-
-    for (const item of filtered.slice(0, 100)) {
-      if (item.latitude == null || item.longitude == null) continue;
-
-      const marker = L.marker([item.latitude, item.longitude], { icon });
-      // 悬停即弹出信息框（含可点击的「查看原文」），单击仍用于记录选中项
-      bindHoverPopup(marker, buildNewsPopup(item), () => setSelectedNews(item));
-
-      group.addLayer(marker);
-      markersRef.current.set(item.id, marker);
+  }
+  return root;
+}
+export default function NewsLayer(){
+  const map=useMap();
+  const {news,conflicts,filters,layers,timelineHours}=useAppStore();
+  useEffect(()=>{
+    const group=L.layerGroup().addTo(map);
+    const places=new Map<string,Item[]>();
+    const now=Date.now();
+    const records=[...(layers.news ? news : layers.conflicts ? news.filter(combatReport) : []),...(layers.conflicts?conflicts:[])];
+    for(const r of records){
+      if(r.latitude==null||r.longitude==null||!matchesRecord(r,filters,timelineHours,now))continue;
+      const time=Date.parse(('headline' in r?r.published_at:r.event_date)||r.timestamp);
+      const key=`${r.latitude.toFixed(4)},${r.longitude.toFixed(4)}`;
+      const rows=places.get(key)||[];
+      rows.push({time,record:r});places.set(key,rows);
     }
-  }, [filtered, map, setSelectedNews]);
-
+    for(const rows of places.values()){
+      rows.sort((a,b)=>b.time-a.time);
+      const r=rows[0].record;
+      const conflict=rows.some(x=>'severity' in x.record);
+      const combat=layers.conflicts && rows.some(x=>'headline' in x.record && combatReport(x.record));
+      const label=conflict?'冲突':layers.news?'新闻':'报道';
+      const badge=conflict||combat?'<span class="combat-badge">▲</span>':'';
+      const icon=L.divIcon({className:'',iconSize:[56,20],iconAnchor:[28,10],html:`<div class="place-count ${conflict?'has-conflict':''}">${badge}${label} ${rows.length}</div>`});
+      const marker=L.marker([r.latitude!,r.longitude!],{icon,title:`${r.country || label} · ${rows.length} 条${conflict?" · 含独立冲突事件":combat?" · 含交战相关报道":""}`});
+      bindHoverPopup(marker,details(rows));
+      marker.addTo(group);
+    }
+    return ()=>{group.remove()};
+  },[map,news,conflicts,filters,layers,timelineHours]);
   return null;
-}
-
-function buildNewsPopup(n: NewsEvent): string {
-  return `
-    <div style="font-family:'JetBrains Mono',monospace;min-width:260px;max-width:340px;">
-      <div style="color:#ffd700;font-size:11px;font-weight:600;letter-spacing:2px;
-                  border-bottom:1px solid #1a2a40;padding-bottom:6px;margin-bottom:8px;">
-        📡 新闻情报
-      </div>
-      <div style="font-size:11px;color:#e0f0ff;line-height:1.5;margin-bottom:8px;font-weight:500;">
-        ${n.headline}
-      </div>
-      ${n.summary ? `<div style="font-size:10px;color:#b0c8e0;line-height:1.5;margin-bottom:8px;
-                                  padding:6px;background:#ffffff08;border-radius:3px;">
-        ${n.summary.slice(0, 200)}${n.summary.length > 200 ? "…" : ""}
-      </div>` : ""}
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:9px;color:#7a9bbf;">${n.source ?? "未知来源"}${n.country ? " · " + n.country : ""}</span>
-        <span style="font-size:9px;color:#3a5472;">${formatTimestamp(n.published_at ?? n.timestamp)}</span>
-      </div>
-      ${n.url ? `<a href="${n.url}" target="_blank" rel="noopener noreferrer"
-                    style="display:block;margin-top:8px;font-size:9px;color:#1a6bff;text-decoration:underline;">
-        查看原文 →
-      </a>` : ""}
-    </div>`;
 }

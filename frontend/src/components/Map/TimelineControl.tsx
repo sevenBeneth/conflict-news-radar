@@ -1,64 +1,25 @@
 "use client";
-
 import { useState } from "react";
-import { Clock, ChevronDown, ChevronUp } from "lucide-react";
+import { Clock, ChevronUp } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
 
-const PRESETS = [1, 3, 6, 12, 24, 48, 72];
-
 export default function TimelineControl() {
-  const { timelineHours, setTimelineHours } = useAppStore();
-  const [expanded, setExpanded] = useState(false);
-
-  return (
-    <div className="panel-glass rounded shadow-panel">
-      <button
-        onClick={() => setExpanded((v) => !v)}
-        className="flex items-center gap-3 px-4 py-2 text-text-secondary hover:text-text-primary"
-      >
-        <Clock className="w-3.5 h-3.5 text-accent-cyan" />
-        <span className="font-mono text-[10px] tracking-widest">
-          时间轴: {timelineHours === 1 ? "1 小时" : `${timelineHours} 小时`}
-        </span>
-        {expanded ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}
-      </button>
-
-      {expanded && (
-        <div className="border-t border-border px-3 py-2">
-          {/* Slider */}
-          <input
-            type="range"
-            min={1}
-            max={72}
-            step={1}
-            value={timelineHours}
-            onChange={(e) => setTimelineHours(Number(e.target.value))}
-            className="w-full accent-accent-cyan"
-          />
-          <div className="flex justify-between font-mono text-[8px] text-text-muted mt-1">
-            <span>1小时</span>
-            <span>24小时</span>
-            <span>72小时</span>
-          </div>
-
-          {/* Preset buttons */}
-          <div className="flex gap-1 mt-2 flex-wrap">
-            {PRESETS.map((h) => (
-              <button
-                key={h}
-                onClick={() => setTimelineHours(h)}
-                className={`px-2 py-0.5 rounded font-mono text-[9px] border transition-colors ${
-                  timelineHours === h
-                    ? "bg-accent-blue/20 border-accent-blue/50 text-accent-cyan"
-                    : "border-border text-text-muted hover:border-border-bright hover:text-text-secondary"
-                }`}
-              >
-                {h}小时
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
+  const {timelineHours, setTimelineHours} = useAppStore();
+  const [open,setOpen] = useState(false);
+  const preset = (days:number) => <button key={days} aria-pressed={days*24===timelineHours}
+    className="flex-1 rounded border border-border py-1 text-center hover:border-accent-cyan aria-pressed:bg-accent-cyan/10 aria-pressed:text-accent-cyan"
+    onClick={e=>{e.stopPropagation(); setTimelineHours(days*24);}}>{days} 天</button>;
+  return <div className="panel-glass w-[204px] cursor-pointer rounded-md p-1.5 text-center text-xs text-text-secondary shadow-panel"
+    onClick={()=>setOpen(v=>!v)}>
+    <button aria-expanded={open} className="relative flex w-full items-center justify-center py-1 text-text-primary">
+      <Clock size={14} className="absolute left-2 text-accent-cyan"/>近 {timelineHours/24} 天
+      <ChevronUp size={14} className={`absolute right-2 transition-transform ${open?'rotate-180':''}`}/>
+    </button>
+    <div className="mt-1 flex gap-1">{[1,3,7].map(preset)}</div>
+    <div className="map-fold" data-open={open}><div>
+      <div className="mt-1 flex gap-1">{[14,30].map(preset)}</div>
+      <input className="mt-2 w-full accent-accent-cyan" type="range" min={1} max={30} step={1} aria-label="最近天数"
+        value={timelineHours/24} onClick={e=>e.stopPropagation()} onChange={e=>setTimelineHours(Number(e.target.value)*24)} />
+    </div></div>
+  </div>;
 }

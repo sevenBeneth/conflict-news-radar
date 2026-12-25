@@ -13,22 +13,16 @@
  *   便于对照与应急。
  */
 
-import "dotenv/config";
-import { fetchAircraft } from "./aircraft/opensky";
-import { fetchShips } from "./ships/aisstream";
+import "./env";
 import { fetchConflicts } from "./conflicts/acled";
 import { fetchNewsRss } from "./news/rss";
 import { fetchNews as fetchNewsGdelt } from "./news/gdelt";
-import { detectAnomalies } from "./anomalies/detector";
 import { connectDB, pool } from "./db";
 import { logger } from "./logger";
 
 const INTERVALS = {
-  aircraft: Number(process.env.POLL_INTERVAL_AIRCRAFT) || 30_000,
-  ships: Number(process.env.POLL_INTERVAL_SHIPS) || 60_000,
   conflicts: Number(process.env.POLL_INTERVAL_CONFLICTS) || 300_000,
   news: Number(process.env.POLL_INTERVAL_NEWS) || 120_000,
-  anomalies: 300_000, // every 5 minutes
 };
 
 /**
@@ -64,13 +58,18 @@ function scheduleWorker(
   fn: () => Promise<void>,
   interval: number
 ): void {
+  let busy = false;
   const run = async () => {
+    if (busy) return;
+    busy = true;
     try {
       logger.info(`Worker [${name}] starting`);
       await fn();
       logger.info(`Worker [${name}] completed`);
     } catch (err) {
       logger.error(`Worker [${name}] error:`, err);
+    } finally {
+      busy = false;
     }
   };
 
@@ -87,11 +86,8 @@ async function main(): Promise<void> {
 
   const news = resolveNewsFetcher();
 
-  scheduleWorker("aircraft", fetchAircraft, INTERVALS.aircraft);
-  scheduleWorker("ships", fetchShips, INTERVALS.ships);
   scheduleWorker("conflicts", fetchConflicts, INTERVALS.conflicts);
   scheduleWorker(news.name, news.fn, INTERVALS.news);
-  scheduleWorker("anomalies", detectAnomalies, INTERVALS.anomalies);
 
   logger.info("All workers scheduled. Running...");
 }

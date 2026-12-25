@@ -51,157 +51,43 @@ export function initWebSocket(httpServer: HTTPServer): SocketIOServer {
  *   航班 / 船舶 / 冲突三条数据链路按需求**完整保留**，推送事件名与载荷结构
  *   均保持不变，前端无需任何调整；数据源变更后自动生效。
  */
-async function sendInitialData(socket: Socket): Promise<void> {
-  const [aircraft, vessels, conflicts, news] = await Promise.allSettled([
-    pool.query(`
-      SELECT
-        icao24, callsign, country, latitude, longitude,
-        altitude, velocity, heading, on_ground, timestamp
-      FROM (
-        SELECT
-          icao24, callsign, country, latitude, longitude,
-          altitude, velocity, heading, on_ground, timestamp,
-          ROW_NUMBER() OVER (PARTITION BY icao24 ORDER BY timestamp DESC) AS rn
-        FROM aircraft
-        WHERE timestamp >= NOW(3) - INTERVAL 5 MINUTE
-          AND latitude IS NOT NULL
-      ) t WHERE t.rn = 1
-      ORDER BY icao24, timestamp DESC
-      LIMIT 3000
-    `),
-    pool.query(`
-      SELECT
-        mmsi, name, vessel_type, flag, latitude, longitude,
-        speed, course, heading, destination, status, timestamp
-      FROM (
-        SELECT
-          mmsi, name, vessel_type, flag, latitude, longitude,
-          speed, course, heading, destination, status, timestamp,
-          ROW_NUMBER() OVER (PARTITION BY mmsi ORDER BY timestamp DESC) AS rn
-        FROM vessels
-        WHERE timestamp >= NOW(3) - INTERVAL 30 MINUTE
-          AND latitude IS NOT NULL
-      ) t WHERE t.rn = 1
-      ORDER BY mmsi, timestamp DESC
-      LIMIT 1000
-    `),
-    pool.query(`
-      SELECT id, event_type, country, location, latitude, longitude,
-             description, severity, fatalities, event_date, timestamp
-      FROM conflict_events
-      WHERE event_date >= CURDATE() - INTERVAL 30 DAY
-        AND latitude IS NOT NULL
-      ORDER BY timestamp DESC
-      LIMIT 500
-    `),
-    pool.query(`
-      SELECT id, headline, summary, url, source, country,
-             latitude, longitude, published_at, timestamp
-      FROM news_events
-      WHERE timestamp >= NOW(3) - INTERVAL 24 HOUR
-      ORDER BY published_at IS NULL, published_at DESC
-      LIMIT 100
-    `),
+async function sendInitialData(socket: Socket | SocketIOServer): Promise<void> {
+  const [conflicts, news] = await Promise.all([
+    pool.query(`SELECT id, external_id, source, event_type, country, location, latitude, longitude,
+      description, severity, fatalities, event_date, timestamp FROM conflict_events
+      WHERE external_id NOT LIKE 'DEMO-%' AND event_date BETWEEN CURDATE() - INTERVAL 30 DAY AND CURDATE()
+      AND latitude IS NOT NULL AND longitude IS NOT NULL ORDER BY event_date DESC, timestamp DESC`),
+    pool.query(`SELECT id, headline, summary, url, source, country, latitude, longitude, published_at, timestamp
+      FROM news_events WHERE category='地区冲突' AND external_id NOT LIKE 'DEMO-%'
+      AND published_at BETWEEN UTC_TIMESTAMP(3) - INTERVAL 30 DAY AND UTC_TIMESTAMP(3)
+      ORDER BY published_at DESC, id`),
   ]);
-
-  if (aircraft.status === "fulfilled") {
-    socket.emit("aircraft:update", aircraft.value.rows);
-  }
-  if (vessels.status === "fulfilled") {
-    socket.emit("vessels:update", vessels.value.rows);
-  }
-  if (conflicts.status === "fulfilled") {
-    socket.emit("conflicts:update", conflicts.value.rows);
-  }
-  if (news.status === "fulfilled") {
-    socket.emit("news:update", news.value.rows);
-  }
+  socket.emit("conflicts:update", conflicts.rows);
+  socket.emit("news:update", news.rows);
+  socket.emit("hotspots:update", await activeHotspots());
 }
 
-function startBroadcastLoop(): void {
-  // Aircraft: every 30 seconds
-  setInterval(async () => {
-    if (io.engine.clientsCount === 0) return;
-    try {
-      const result = await pool.query(`
-        SELECT
-          icao24, callsign, country, latitude, longitude,
-          altitude, velocity, heading, on_ground, timestamp
-        FROM (
-          SELECT
-            icao24, callsign, country, latitude, longitude,
-            altitude, velocity, heading, on_ground, timestamp,
-            ROW_NUMBER() OVER (PARTITION BY icao24 ORDER BY timestamp DESC) AS rn
-          FROM aircraft
-          WHERE timestamp >= NOW(3) - INTERVAL 2 MINUTE
-            AND latitude IS NOT NULL
-        ) t WHERE t.rn = 1
-        ORDER BY icao24, timestamp DESC
-        LIMIT 3000
-      `);
-      io.emit("aircraft:update", result.rows);
-    } catch (err) {
-      logger.error("WS aircraft broadcast error:", err);
-    }
-  }, 30_000);
-
-  // Vessels: every 60 seconds
-  setInterval(async () => {
-    if (io.engine.clientsCount === 0) return;
-    try {
-      const result = await pool.query(`
-        SELECT
-          mmsi, name, vessel_type, flag, latitude, longitude,
-          speed, course, heading, destination, status, timestamp
-        FROM (
-          SELECT
-            mmsi, name, vessel_type, flag, latitude, longitude,
-            speed, course, heading, destination, status, timestamp,
-            ROW_NUMBER() OVER (PARTITION BY mmsi ORDER BY timestamp DESC) AS rn
-          FROM vessels
-          WHERE timestamp >= NOW(3) - INTERVAL 5 MINUTE
-            AND latitude IS NOT NULL
-        ) t WHERE t.rn = 1
-        ORDER BY mmsi, timestamp DESC
-        LIMIT 1000
-      `);
-      io.emit("vessels:update", result.rows);
-    } catch (err) {
-      logger.error("WS vessels broadcast error:", err);
-    }
-  }, 60_000);
-
-  // Conflicts & news: every 2 minutes
-  setInterval(async () => {
-    if (io.engine.clientsCount === 0) return;
-    try {
-      const [cf, nw] = await Promise.all([
-        pool.query(`
-          SELECT id, event_type, country, location, latitude, longitude,
-                 description, severity, fatalities, event_date, timestamp
-          FROM conflict_events
-          WHERE timestamp >= NOW(3) - INTERVAL 5 MINUTE
-            AND latitude IS NOT NULL
-          ORDER BY timestamp DESC
-          LIMIT 50
-        `),
-        pool.query(`
-          SELECT id, headline, summary, url, source, country,
-                 latitude, longitude, published_at, timestamp
-          FROM news_events
-          WHERE timestamp >= NOW(3) - INTERVAL 5 MINUTE
-          ORDER BY published_at IS NULL, published_at DESC
-          LIMIT 20
-        `),
-      ]);
-      if (cf.rowCount && cf.rowCount > 0) io.emit("conflicts:new", cf.rows);
-      if (nw.rowCount && nw.rowCount > 0) io.emit("news:new", nw.rows);
-    } catch (err) {
-      logger.error("WS conflicts/news broadcast error:", err);
-    }
-  }, 120_000);
+function startBroadcastLoop() {
+  setInterval(() => {
+    if (io.engine.clientsCount) sendInitialData(io).catch(err => logger.error("地图更新失败", err));
+  }, 120000);
 }
 
-export function getIO(): SocketIOServer {
-  return io;
+export function getIO(): SocketIOServer { return io; }
+
+// 按完整存档判断，不能因页面时间窗口移动而重新开启已解除的区域。
+const zones = [
+  {name:"加沙", lat:31.42, lng:34.37, radius:35000, area:"加沙(?:地带)?"},
+  {name:"霍尔木兹海峡", lat:26.56, lng:56.25, radius:95000, area:"霍尔木兹海峡"},
+  {name:"也门萨那", lat:15.35, lng:44.21, radius:55000, area:"(?:也门(?:首都)?)?萨那|也门"},
+  {name:"乌克兰东部", lat:48.48, lng:38.12, radius:175000, area:"乌克兰东部|乌东|顿巴斯|俄乌"},
+];
+async function activeHotspots() {
+  const {rows} = await pool.query<{headline:string}>(`SELECT headline FROM news_events
+    WHERE external_id NOT LIKE 'DEMO-%' AND category='地区冲突' AND published_at <= UTC_TIMESTAMP(3)
+    AND (headline LIKE '%结束%' OR headline LIKE '%终结%' OR headline LIKE '%终止%' OR headline LIKE '%落幕%')`);
+  return zones.filter(zone => {
+    const ended = new RegExp(`(?:${zone.area})(?:地区|局势|的)?(?:武装|军事)?(?:冲突|战争|战事|敌对行动)(?:现已|已经|已)?(?:正式|全面|彻底|宣告|宣布|最终)*(?:结束|终结|终止|落幕)`);
+    return !rows.some(({headline}) => !/未|否认|不实|谣言|希望|呼吁|将|预计|可能|能否|如果|是否|拟|欲|促使|推动|要求|临时|短暂|有望|或|恐|计划|应当|必须|假如|[?？]/.test(headline) && ended.test(headline));
+  }).map(({area,...zone}) => zone);
 }

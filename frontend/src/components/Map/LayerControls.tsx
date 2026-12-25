@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import {
-  Plane,
-  Ship,
   AlertTriangle,
   Newspaper,
   Satellite,
@@ -15,7 +13,7 @@ import {
 import { useAppStore } from "@/store/useAppStore";
 import {
   MAP_TILE_LAYERS,
-  TIANDITU_KEY,
+
   isTileLayerAvailable,
 } from "@/lib/constants";
 import { cn } from "@/lib/utils";
@@ -27,9 +25,7 @@ const LAYER_CONFIG: Array<{
   icon: React.ElementType;
   color: string;
 }> = [
-  { key: "aircraft", label: "航班", icon: Plane, color: "text-accent-cyan" },
-  { key: "vessels", label: "船舶", icon: Ship, color: "text-accent-blue" },
-  { key: "conflicts", label: "冲突", icon: AlertTriangle, color: "text-accent-red" },
+  { key: "conflicts", label: "冲突热点与交战报道", icon: AlertTriangle, color: "text-accent-red" },
   { key: "news", label: "新闻", icon: Newspaper, color: "text-accent-yellow" },
   { key: "satellite", label: "卫星叠加", icon: Satellite, color: "text-accent-purple" },
 ];
@@ -57,16 +53,16 @@ const TILE_LAYERS = SELECTABLE_TILE_KEYS.map((key) => ({
   available: isTileLayerAvailable(key),
 }));
 
-export default function LayerControls() {
+export default function LayerControls({status,retry}:{status:string;retry:()=>void}) {
   const { layers, toggleLayer, activeTileLayer, setActiveTileLayer } = useAppStore();
   const [open, setOpen] = useState(true);
   const [mapOpen, setMapOpen] = useState(false);
 
   return (
-    <div className="panel-glass rounded shadow-panel min-w-[160px]">
+    <div className="panel-glass rounded shadow-panel w-full">
       {/* Header */}
       <button
-        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open} onClick={() => setOpen((v) => !v)}
         className="w-full flex items-center justify-between px-3 py-2 text-text-secondary hover:text-text-primary"
       >
         <div className="flex items-center gap-2">
@@ -76,7 +72,7 @@ export default function LayerControls() {
         {open ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
       </button>
 
-      {open && (
+      <div className="map-fold" data-open={open}><div>
         <div className="border-t border-border px-2 py-2 space-y-1">
           {LAYER_CONFIG.map(({ key, label, icon: Icon, color }) => (
             <button
@@ -108,10 +104,11 @@ export default function LayerControls() {
             </button>
           ))}
 
+          {layers.conflicts && <p className="px-2 py-1 text-[10px] text-text-secondary"><span className="text-accent-red">◉</span> 持续关注区 · ▲ 交战报道或事件</p>}
           {/* Map tile selector */}
           <div className="border-t border-border mt-2 pt-2">
             <button
-              onClick={() => setMapOpen((v) => !v)}
+              aria-expanded={mapOpen} onClick={() => setMapOpen((v) => !v)}
               className="w-full flex items-center justify-between px-2 py-1 text-text-muted hover:text-text-secondary"
             >
               <div className="flex items-center gap-2">
@@ -121,9 +118,11 @@ export default function LayerControls() {
               {mapOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
             </button>
 
-            {mapOpen && (
+            <div className="map-fold" data-open={mapOpen}><div>
               <div className="mt-1 space-y-0.5">
-                {TILE_LAYERS.map(({ key, name, available }) => (
+                {TILE_LAYERS.map(({ key, name }) => {
+                  const available = !MAP_TILE_LAYERS[key].requiresKey || !status;
+                  return (
                   <button
                     key={key}
                     onClick={() => available && setActiveTileLayer(key)}
@@ -131,7 +130,7 @@ export default function LayerControls() {
                     title={
                       available
                         ? name
-                        : "未配置天地图 Key，无法使用；可在 frontend/.env.local 设置 NEXT_PUBLIC_TIANDITU_KEY"
+                        : status
                     }
                     className={cn(
                       "w-full text-left px-3 py-1 rounded font-mono text-[9px] transition-colors",
@@ -142,27 +141,16 @@ export default function LayerControls() {
                     )}
                   >
                     {name}
-                    {!available && " （需 Key）"}
+                    {!available && " （不可用）"}
                   </button>
-                ))}
-
-                {/* 未配置天地图 Key 时给出申请指引，避免用户误以为地图坏了 */}
-                {!TIANDITU_KEY && (
-                  <p className="px-3 pt-1.5 text-[9px] leading-relaxed text-text-muted">
-                    天地图需免费申请 Key（需实名）：
-                    <br />
-                    console.tianditu.gov.cn
-                    <br />
-                    配置 NEXT_PUBLIC_TIANDITU_KEY 后启用。
-                    <br />
-                    当前已自动使用免 Key 的高德底图。
-                  </p>
-                )}
+                );})}
+                {status && <p role="status" className="mt-1 px-2 text-xs text-text-secondary">{status}
+                  <button onClick={retry} className="ml-2 text-accent-cyan">重试</button></p>}
               </div>
-            )}
+            </div></div>
           </div>
         </div>
-      )}
+      </div></div>
     </div>
   );
 }

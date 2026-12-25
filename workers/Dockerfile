@@ -19,7 +19,7 @@ RUN npm config set registry https://registry.npmmirror.com
 COPY workers/package*.json ./
 RUN npm install
 
-COPY shared/ ./shared/
+COPY shared/ ./src/shared/
 COPY workers/ ./
 
 RUN npm run build

@@ -1,4 +1,5 @@
 import "./config";
+import { syncLibrary } from "./services/sync-library";
 import http from "http";
 import express from "express";
 import cors from "cors";
@@ -11,12 +12,9 @@ import { initWebSocket } from "./websocket/server";
 import { errorHandler } from "./middleware/errorHandler";
 import { logger } from "./logger";
 
-import aircraftRouter from "./routes/aircraft";
-import shipsRouter from "./routes/ships";
 import conflictsRouter from "./routes/conflicts";
 import newsRouter from "./routes/news";
 import aiRouter from "./routes/ai";
-import anomaliesRouter from "./routes/anomalies";
 
 const app = express();
 const server = http.createServer(app);
@@ -49,11 +47,8 @@ const aiLimiter = rateLimit({
 });
 
 // ─── Routes ───────────────────────────────────────────────────────────────────
-app.use("/api/aircraft", apiLimiter, aircraftRouter);
-app.use("/api/ships", apiLimiter, shipsRouter);
 app.use("/api/conflicts", apiLimiter, conflictsRouter);
 app.use("/api/news", apiLimiter, newsRouter);
-app.use("/api/anomalies", apiLimiter, anomaliesRouter);
 app.use("/ai", aiLimiter, aiRouter);
 
 app.get("/health", (_req, res) => {
@@ -66,6 +61,8 @@ app.use(errorHandler);
 // ─── Bootstrap ────────────────────────────────────────────────────────────────
 async function bootstrap(): Promise<void> {
   await connectDB();
+  await syncLibrary();
+  setInterval(syncLibrary, 30000);
   initWebSocket(server);
 
   const port = Number(process.env.PORT ?? 4000);

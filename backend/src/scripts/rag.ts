@@ -41,7 +41,7 @@ async function main() {
         url: string;
         published_at: Date;
       }>(
-        "SELECT id, headline, summary, source, url, published_at FROM news_events WHERE summary IS NOT NULL AND url IS NOT NULL AND published_at IS NOT NULL ORDER BY published_at DESC LIMIT 30",
+        "SELECT id, headline, summary, source, url, published_at FROM news_events WHERE category = '地区冲突' AND summary IS NOT NULL AND url IS NOT NULL AND published_at IS NOT NULL ORDER BY published_at DESC LIMIT 30",
       );
       const docs: Document[] = result.rows.map((r) => ({
         id: r.id,

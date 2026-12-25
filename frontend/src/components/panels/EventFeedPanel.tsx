@@ -5,7 +5,8 @@ import { Activity, ChevronDown, ChevronUp, AlertTriangle, Newspaper, Plane, Ship
 import { useAppStore } from "@/store/useAppStore";
 import { formatTimestamp, getSeverityColor } from "@/lib/utils";
 import ResizeHandle from "@/components/ui/ResizeHandle";
-import type { EventFeedItem } from "@/types";
+import { matchesRecord } from "@/lib/reportFilter";
+import type { NewsEvent, EventFeedItem } from "@/types";
 
 const TYPE_CONFIG = {
   conflict: { icon: AlertTriangle, color: "text-accent-red", label: "冲突" },
@@ -19,7 +20,7 @@ const TYPE_CONFIG = {
 const HEADER_H = 32;
 
 export default function EventFeedPanel() {
-  const { feedItems, feedPanelHeight, setFeedPanelHeight } = useAppStore();
+  const { news, filters, timelineHours, feedPanelHeight, setFeedPanelHeight } = useAppStore();
   const [collapsed, setCollapsed] = useState(false);
   const [paused, setPaused] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -30,20 +31,26 @@ export default function EventFeedPanel() {
    * 而不是逐次累加增量，避免事件丢失导致的累积误差。
    */
   const startHeightRef = useRef(feedPanelHeight);
-  const displayItems = feedItems.slice(0, 100);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [snapshot, setSnapshot] = useState<NewsEvent[]>([]);
+  const now = Date.now();
+  const displayItems = (paused ? snapshot : news)
+    .filter(n => matchesRecord(n, filters, timelineHours, now))
+    .map(n => ({id:n.id, type:"news" as const, title:n.headline, subtitle:n.summary,
+      timestamp:n.published_at || n.timestamp, url:n.url, source:n.source}));
 
   // 高度下限由 store 的 setter 统一收敛；此处额外保证折叠时不残留内容区
-  const effectiveHeight = collapsed ? HEADER_H : feedPanelHeight;
+  const effectiveHeight = collapsed ? HEADER_H : feedPanelHeight || "clamp(160px, 21dvh, 260px)";
 
   // Auto-scroll to top when new items arrive
   useEffect(() => {
-    if (!paused && scrollRef.current) {
+    if (scrollRef.current) {
       scrollRef.current.scrollLeft = 0;
     }
-  }, [feedItems, paused]);
+  }, [paused ? snapshot : news, filters, timelineHours]);
 
   const handleDragStart = useCallback(() => {
-    startHeightRef.current = feedPanelHeight;
+    startHeightRef.current = panelRef.current?.offsetHeight || feedPanelHeight;
   }, [feedPanelHeight]);
 
   /**
@@ -60,7 +67,7 @@ export default function EventFeedPanel() {
   /** 键盘微调：下方向键变高，上方向键变矮 */
   const handleNudge = useCallback(
     (delta: number) => {
-      setFeedPanelHeight(feedPanelHeight + delta);
+      setFeedPanelHeight((panelRef.current?.offsetHeight || feedPanelHeight) + delta);
     },
     [feedPanelHeight, setFeedPanelHeight]
   );
@@ -68,7 +75,7 @@ export default function EventFeedPanel() {
   return (
     <div
       className="flex-shrink-0 flex flex-col bg-background-secondary border-t border-border"
-      style={{ height: effectiveHeight }}
+      ref={panelRef} style={{ height: effectiveHeight }}
     >
       {/* 拖动改变高度（折叠时隐藏） */}
       {!collapsed && (
@@ -84,34 +91,34 @@ export default function EventFeedPanel() {
       {/* Feed header */}
       <div className="flex items-center px-4 h-8 border-b border-border gap-3 flex-shrink-0">
         <div className="flex items-center gap-2">
+          <button aria-expanded={!collapsed} onClick={() => setCollapsed(v => !v)}
+            className="flex items-center gap-1 rounded border border-accent-cyan/40 bg-accent-cyan/10 px-2 py-0.5 text-xs text-accent-cyan hover:bg-accent-cyan/20">
+            {collapsed ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}{collapsed ? "展开" : "收起"}
+          </button>
           <Activity className="w-3 h-3 text-accent-green animate-pulse-slow" />
-          <span className="font-mono text-[9px] tracking-widest text-text-secondary">
-            实时事件流
+          <span className="font-mono text-[11px] tracking-widest text-text-secondary">
+            最新报道
           </span>
-          <span className="font-mono text-[9px] text-accent-cyan bg-accent-cyan/10 px-1.5 rounded">
-            {feedItems.length}
+          <span className="font-mono text-[11px] text-accent-cyan bg-accent-cyan/10 px-1.5 rounded">
+            {displayItems.length}
           </span>
         </div>
 
+        {filters.keyword && <button className="truncate text-xs text-accent-cyan" onClick={() => useAppStore.getState().setFilter("keyword", "")} aria-label="清除关键词">{filters.keyword} ×</button>}
         <div className="flex-1" />
 
         <button
-          onClick={() => setPaused((v) => !v)}
-          className={`font-mono text-[9px] px-2 py-0.5 rounded border transition-colors ${
+          onClick={() => { if (!paused) setSnapshot(news); setPaused(!paused); }}
+          className={`font-mono text-[11px] px-2 py-0.5 rounded border transition-colors ${
             paused
               ? "border-accent-orange/50 text-accent-orange bg-accent-orange/10"
               : "border-border text-text-muted hover:text-text-secondary"
           }`}
         >
-          {paused ? "已暂停" : "暂停"}
+          {paused ? "继续" : "暂停"}
         </button>
 
-        <button
-          onClick={() => setCollapsed((v) => !v)}
-          className="text-text-muted hover:text-text-secondary ml-2"
-        >
-          {collapsed ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-        </button>
+
       </div>
 
       {!collapsed && (
@@ -121,7 +128,7 @@ export default function EventFeedPanel() {
         >
           {displayItems.length === 0 ? (
             <div className="flex items-center text-text-muted font-mono text-[10px]">
-              等待事件…
+              {filters.keyword || filters.region || timelineHours < 720 ? "没有匹配的报道，请调整筛选条件" : "等待报道…"}
             </div>
           ) : (
             displayItems.map((item) => (
@@ -141,7 +148,7 @@ function FeedItem({ item }: { item: EventFeedItem }) {
 
   return (
     <div
-      className="flex-shrink-0 flex items-start gap-2 bg-background-panel border border-border rounded px-3 py-1.5 min-w-[280px] max-w-[360px] hover:border-border-bright transition-colors cursor-default"
+      className="flex-shrink-0 flex items-start gap-2 bg-background-panel border border-border rounded px-3 py-1.5 w-[340px] max-w-[85vw] overflow-y-auto hover:border-border-bright transition-colors cursor-default"
       style={{ borderLeftColor: severityColor, borderLeftWidth: severityColor ? 2 : 1 }}
     >
       <Icon
@@ -149,18 +156,18 @@ function FeedItem({ item }: { item: EventFeedItem }) {
       />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 mb-0.5">
-          <span className={`font-mono text-[8px] tracking-widest ${config.color}`}>
-            {config.label}
+          <span className={`font-mono text-[10px] tracking-widest ${config.color}`}>
+            {config.label}{item.source && ` · ${item.source}`}
           </span>
-          <span className="font-mono text-[8px] text-text-muted ml-auto flex-shrink-0">
+          <span className="font-mono text-[10px] text-text-muted ml-auto flex-shrink-0">
             {formatTimestamp(item.timestamp)}
           </span>
         </div>
-        <p className="font-mono text-[9px] text-text-primary leading-tight truncate">
-          {item.title}
+        <p className="text-[13px] text-text-primary leading-[18px] line-clamp-2">
+          {item.url && /^https?:\/\//i.test(item.url) ? <a className="hover:underline" title={item.title} href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a> : item.title}
         </p>
         {item.subtitle && (
-          <p className="font-mono text-[8px] text-text-muted truncate">
+          <p className="mt-1 text-xs text-text-secondary leading-4 line-clamp-2">
             {item.subtitle}
           </p>
         )}

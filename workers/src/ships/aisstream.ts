@@ -8,6 +8,7 @@
  * Free tier provides a WebSocket feed of AIS messages.
  */
 
+import { regionalSample, vesselLimit } from "../shared/tracking";
 import axios from "axios";
 import { pool } from "../db";
 import { logger } from "../logger";
@@ -91,8 +92,9 @@ export async function fetchShips(): Promise<void> {
       })
     );
 
-    await upsertVessels(vessels);
-    logger.info(`AISstream: upserted ${vessels.length} vessel records`);
+    const selected = regionalSample(vessels, vesselLimit);
+    await upsertVessels(selected);
+    logger.info(`AISstream: upserted ${selected.length} vessel records`);
   } catch (err) {
     if (axios.isAxiosError(err) && err.response?.status === 401) {
       logger.warn("AISstream: invalid API key — injecting demo data");
@@ -152,6 +154,7 @@ async function injectDemoVessels(): Promise<void> {
     { mmsi: "229765000", name: "BLACK SEA TRADER", vessel_type: "Cargo", flag: "GR", latitude: 43.0, longitude: 33.5, speed: 9.8, course: 135, heading: 132, destination: "ODESSA", status: "Under way", length: 155 },
   ];
 
-  await upsertVessels(demo);
-  logger.info(`Demo vessels injected: ${demo.length}`);
+  const selected = regionalSample(demo, vesselLimit).map(v => ({ ...v, status: "演示数据" }));
+  await upsertVessels(selected);
+  logger.info(`Demo vessels injected: ${selected.length}`);
 }

@@ -27,6 +27,7 @@
  *   同一文章重复抓取会被数据库自动跳过，无需在应用层维护去重状态。
  */
 
+import { reviewNews } from "./review";
 import axios from "axios";
 import { parseStringPromise } from "xml2js";
 import { createHash } from "crypto";
@@ -74,6 +75,8 @@ interface RssSource {
  *   NEWS_RSS_SOURCES=chinanews_world|中新网|https://...|国际|rfc822|summary|1
  */
 const DEFAULT_SOURCES: RssSource[] = [
+  { key: "un_zh", name: "联合国新闻", url: "https://news.un.org/feed/subscribe/zh/news/all/rss.xml",
+    category: "国际", pubDateFormat: "rfc822", descriptionKind: "html", enabled: true },
   {
     key: "chinanews_world",
     name: "中新网",
@@ -270,9 +273,10 @@ function buildExternalId(link: string): string {
  *
  * 返回待写入的扁平参数数组与条目数。
  */
+type NewsRow = { title: string; summary: string | null; link: string; values: unknown[] };
 async function fetchSource(
   src: RssSource
-): Promise<{ values: unknown[]; placeholders: number }> {
+): Promise<NewsRow[]> {
   const response = await axios.get(src.url, {
     timeout: 30_000,
     responseType: "text",
@@ -299,12 +303,11 @@ async function fetchSource(
   const items: RawRssItem[] = parsed?.rss?.channel?.[0]?.item ?? [];
   if (items.length === 0) {
     logger.warn(`${src.name}：未解析到任何条目（URL=${src.url}）`);
-    return { values: [], placeholders: 0 };
+    return [];
   }
 
   const now = new Date();
-  const values: unknown[] = [];
-  const placeholders: string[] = [];
+  const rows: NewsRow[] = [];
 
   // 记录源内最新一条的发布时间，用于新鲜度自检
   let newestPublished: Date | null = null;
@@ -313,7 +316,7 @@ async function fetchSource(
   const geoStat = { matched: 0, sportsExcluded: 0, lowConfidence: 0, domesticSkipped: 0 };
 
   for (const item of items) {
-    const link = cleanText(item.link?.[0] ?? "");
+    const link = cleanText(item.link?.[0] ?? "").replace("https://news.un.org/feed/view/zh/", "https://news.un.org/zh/").replace(/^http:\/\/www.chinanews.com.cn\//, "https://www.chinanews.com.cn/");
     const title = cleanText(item.title?.[0] ?? "");
     // 无链接或无标题的条目直接丢弃：链接是溯源的核心字段，标题为空则无展示价值
     if (!link || !title) continue;
@@ -322,6 +325,7 @@ async function fetchSource(
     const summary = cleanText(rawDesc).slice(0, 500) || null;
 
     const publishedAt = parsePubDate(item.pubDate?.[0], src.pubDateFormat);
+    if (!publishedAt || publishedAt > now || now.getTime()-publishedAt.getTime()>30*86400000) continue;
     if (publishedAt && (!newestPublished || publishedAt > newestPublished)) {
       newestPublished = publishedAt;
     }
@@ -349,13 +353,13 @@ async function fetchSource(
       continue;
     }
 
-    values.push(
+    rows.push({ title, summary, link, values: [
       buildExternalId(link),
       title.slice(0, 500),
       summary,
       link.slice(0, 1000),
       src.name,
-      src.category,
+      "地区冲突",
       "zh",
       // country 写入命中的规范地名，使「按国家/地区筛选」可用
       geo.place,
@@ -365,15 +369,12 @@ async function fetchSource(
       now, // timestamp 入库时间
       // geom：仅在有坐标时构造，轴序为 POINT(经度 纬度)
       geo.lat !== null && geo.lon !== null ? `POINT(${geo.lon} ${geo.lat})` : null
-    );
-
-    // 13 个占位符：前 12 个普通字段 + 最后 1 个包在 ST_GeomFromText 内
-    placeholders.push("(?,?,?,?,?,?,?,?,?,?,?,?,ST_GeomFromText(?))");
+    ] });
   }
 
-  if (placeholders.length === 0) {
-    logger.warn(`${src.name}：所有条目均缺少链接或标题，已跳过`);
-    return { values, placeholders: 0 };
+  if (!rows.length) {
+    logger.warn(`${src.name}：无可审核的新闻，已跳过`);
+    return [];
   }
 
   // 新鲜度自检（写库前完成，与写库解耦）
@@ -403,7 +404,7 @@ async function fetchSource(
       `因属国内新闻过滤 ${geoStat.domesticSkipped} 条`
   );
 
-  return { values, placeholders: placeholders.length };
+  return rows;
 }
 
 /**
@@ -420,10 +421,14 @@ async function insertItems(values: unknown[], count: number): Promise<number> {
   );
 
   const result = await pool.query(
-    `INSERT IGNORE INTO news_events
+    `INSERT INTO news_events
        (external_id, headline, summary, url, source, category, language, country,
         latitude, longitude, published_at, timestamp, geom)
-     VALUES ${placeholders.join(",")}`,
+     VALUES ${placeholders.join(",")}
+     ON DUPLICATE KEY UPDATE timestamp=IF(category <=> '地区冲突', timestamp, VALUES(timestamp)),
+       country=COALESCE(country,VALUES(country)), latitude=COALESCE(latitude,VALUES(latitude)),
+       longitude=COALESCE(longitude,VALUES(longitude)), geom=COALESCE(geom,VALUES(geom)),
+       headline=VALUES(headline), summary=COALESCE(VALUES(summary),summary), category=VALUES(category)`,
     values
   );
 
@@ -466,22 +471,24 @@ export async function fetchNewsRss(): Promise<void> {
     }
 
     const { src, payload } = outcome.value;
-    if (payload.placeholders === 0) continue;
+    if (!payload.length) continue;
 
     try {
-      const result = await insertItems(payload.values, payload.placeholders);
+      const approved = await reviewNews(payload);
+      if (!approved.length) continue;
+      const result = await insertItems(approved.flatMap(row => row.values), approved.length);
       total += result;
-      logger.info(`${src.name}：新增 ${result} 条新闻（源 ${src.key}）`);
+      logger.info(`${src.name}：写入影响 ${result} 条新闻（源 ${src.key}）`);
     } catch (err) {
       failed++;
-      logger.error(`${src.name} 写库失败（源 ${src.key}）：`, err);
+      logger.error(`${src.name} 审核或写库失败（源 ${src.key}）：`, err);
     }
   }
 
-  // 保留策略：与 GDELT 采集器一致，仅保留最近 48 小时
-  await pool.query(`DELETE FROM news_events WHERE timestamp < NOW(3) - INTERVAL 48 HOUR`);
+  // 历史报道与实时稿件按发布时间统一管理。
+  await pool.query(`DELETE FROM news_events WHERE category = '地区冲突' AND published_at < UTC_TIMESTAMP() - INTERVAL 6 MONTH`);
 
   logger.info(
-    `新闻采集完成：共新增 ${total} 条（源 ${sources.length} 个，失败 ${failed} 个）`
+    `新闻采集完成：写入共影响 ${total} 条（源 ${sources.length} 个，失败 ${failed} 个）`
   );
 }

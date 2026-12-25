@@ -6,6 +6,7 @@
  * We use their Doc 2.0 API to search for conflict-related articles.
  */
 
+import { reviewNews } from "./review";
 import axios from "axios";
 import { pool } from "../db";
 import { logger } from "../logger";
@@ -99,7 +100,9 @@ export async function fetchNews(): Promise<void> {
     if (articles.length === 0) return;
 
     const values: unknown[] = [];
-    const placeholders = articles.map((a) => {
+    const approved = await reviewNews(articles.map(a => ({ ...a, link: a.url })));
+    if (!approved.length) return;
+    const placeholders = approved.map((a) => {
       const [lat, lon] = inferCoordinates(a.title, a.sourcecountry);
       const externalId = `GDELT-${Buffer.from(a.url).toString("base64").slice(0, 100)}`;
       const publishedAt = a.seendate
@@ -119,7 +122,7 @@ export async function fetchNews(): Promise<void> {
         null, // summary
         a.url?.slice(0, 1999) ?? null,
         a.domain ?? "gdelt",
-        "conflict",
+        "地区冲突",
         // 国内化新增：语言标记，便于按语言筛选中文条目
         "en",
         parseSourCountry(a.sourcecountry ?? ""),
@@ -136,17 +139,19 @@ export async function fetchNews(): Promise<void> {
     });
 
     await pool.query(
-      `INSERT IGNORE INTO news_events
+      `INSERT INTO news_events
          (external_id, headline, summary, url, source, category, language, country,
           latitude, longitude, published_at, timestamp, geom)
-       VALUES ${placeholders.join(",")}`,
+       VALUES ${placeholders.join(",")}
+       ON DUPLICATE KEY UPDATE timestamp=IF(category <=> '地区冲突', timestamp, VALUES(timestamp)),
+       headline=VALUES(headline), category=VALUES(category)`,
       values
     );
 
     // Keep only last 48 hours of news
-    await pool.query(`DELETE FROM news_events WHERE timestamp < NOW(3) - INTERVAL 48 HOUR`);
+    await pool.query(`DELETE FROM news_events WHERE category = '地区冲突' AND published_at < UTC_TIMESTAMP() - INTERVAL 6 MONTH`);
 
-    logger.info(`GDELT: inserted ${articles.length} news articles`);
+    logger.info(`GDELT: approved ${approved.length} news articles`);
   } catch (err) {
     logger.error("GDELT fetch error:", err);
   }

@@ -9,10 +9,10 @@ const router = Router();
  */
 router.get("/", async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const hours = Math.min(Number(req.query.hours) || 24, 72);
+    const hours = Math.min(Number(req.query.hours) || 720, 720);
     const country = req.query.country as string | undefined;
     const source = req.query.source as string | undefined;
-    const limit = Math.min(Number(req.query.limit) || 100, 500);
+    const limit = Math.min(Number(req.query.limit) || 2000, 5000);
     const bbox = req.query.bbox as string | undefined;
 
     let query = `
@@ -20,7 +20,7 @@ router.get("/", async (req: Request, res: Response, next: NextFunction) => {
         id, external_id, headline, summary, url, source,
         category, language, latitude, longitude, country, published_at, timestamp
       FROM news_events
-      WHERE timestamp >= NOW(3) - INTERVAL ? HOUR
+      WHERE category = '地区冲突' AND external_id NOT LIKE 'DEMO-%' AND published_at BETWEEN UTC_TIMESTAMP(3) - INTERVAL ? HOUR AND UTC_TIMESTAMP(3)
     `;
 
     // 参数顺序必须与 SQL 中 ? 的出现顺序严格一致

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useMemo } from "react";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
 import { useAppStore } from "@/store/useAppStore";
@@ -48,11 +48,11 @@ export default function ConflictLayer() {
   const clusterGroupRef = useRef<L.LayerGroup | null>(null);
   const markersRef = useRef<Map<string, L.Marker>>(new Map());
 
-  const filtered = conflicts.filter((c) => {
+  const filtered = useMemo(() => conflicts.filter((c) => {
     if (filters.severity && c.severity !== filters.severity) return false;
     if (filters.region && !c.country?.toLowerCase().includes(filters.region.toLowerCase())) return false;
     return true;
-  });
+  }), [conflicts, filters]);
 
   useEffect(() => {
     const group = L.layerGroup().addTo(map);
@@ -98,7 +98,7 @@ function buildConflictPopup(e: ConflictEvent): string {
       <div style="display:flex;justify-content:space-between;align-items:center;
                   border-bottom:1px solid #1a2a40;padding-bottom:6px;margin-bottom:8px;">
         <span style="color:${color};font-size:11px;font-weight:600;letter-spacing:2px;">
-          ⚠ 冲突事件
+          ⚠ 冲突事件 ${e.external_id?.startsWith("DEMO-") ? "· 示例" : ""}
         </span>
         ${severityBadge}
       </div>
@@ -120,9 +120,9 @@ function buildConflictPopup(e: ConflictEvent): string {
                     padding:6px;background:#ffffff08;border-radius:3px;max-height:80px;overflow-y:auto;">
           ${e.description.slice(0, 300)}${e.description.length > 300 ? "…" : ""}
         </div>` : ""}
-      <div style="font-size:9px;color:#3a5472;margin-top:6px;display:flex;justify-content:space-between;">
-        <span>来源：${e.source ?? "未知"}</span>
-        <span>${e.event_date ?? formatTimestamp(e.timestamp)}</span>
+      <div style="font-size:11px;color:#9db2ca;margin-top:6px;display:flex;justify-content:space-between;">
+        <span>来源：${e.external_id?.startsWith("DEMO-") ? "演示数据" : e.source?.trim() || (e.external_id?.startsWith("ACLED-") ? "ACLED（未列媒体）" : "记录未提供")}</span>
+        <span>${e.event_date?.slice(0, 10) ?? formatTimestamp(e.timestamp)}</span>
       </div>
     </div>`;
 }

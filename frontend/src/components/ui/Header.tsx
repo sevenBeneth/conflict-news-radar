@@ -1,17 +1,18 @@
 "use client";
 
-import { Activity, Globe, Menu, RefreshCw, Shield } from "lucide-react";
+import Link from "next/link";
+import { Newspaper, Shield } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
 import { formatTimestamp } from "@/lib/utils";
 
 export default function Header() {
-  const { connected, lastUpdate, aircraft, vessels, conflicts, stats } =
+  const { connected, lastUpdate, news, hotspots } =
     useAppStore();
 
   return (
     <header className="flex-shrink-0 h-14 bg-background-secondary border-b border-border flex items-center px-4 z-50">
       {/* Brand */}
-      <div className="flex items-center gap-3 min-w-[220px]">
+      <div className="flex items-center gap-3 shrink-0">
         <Shield className="w-5 h-5 text-accent-cyan" />
         <div>
           <div className="text-accent-cyan font-mono text-sm font-semibold tracking-wider glow-text-cyan">
@@ -24,44 +25,18 @@ export default function Header() {
       </div>
 
       {/* Stats strip */}
-      <div className="flex items-center gap-6 flex-1 justify-center">
-        <Stat
-          label="航班"
-          value={aircraft.filter((a) => !a.on_ground).length}
-          color="text-accent-cyan"
-          suffix="空中"
-        />
-        <Stat
-          label="船舶"
-          value={vessels.length}
-          color="text-accent-blue"
-          suffix="已追踪"
-        />
-        <Stat
-          label="冲突"
-          value={stats?.total ?? conflicts.length}
-          color="text-accent-red"
-          suffix="近30天"
-        />
-        <Stat
-          label="死亡人数"
-          value={stats?.total_fatalities ?? 0}
-          color="text-accent-orange"
-          suffix="近30天"
-        />
-        <Stat
-          label="涉及国家"
-          value={stats?.countries_affected ?? 0}
-          color="text-accent-yellow"
-          suffix="受影响"
-        />
+      <div className="items-center gap-4 flex-1 justify-center hidden lg:flex">
+        <Stat label="地区报道" value={news.length} color="text-accent-yellow" suffix="近30天" />
+        <Stat label="涉及地点" value={new Set(news.map(n=>n.country).filter(Boolean)).size} color="text-accent-cyan" suffix="近30天" />
+        <Stat label="新闻来源" value={new Set(news.map(n=>n.source).filter(Boolean)).size} color="text-accent-blue" suffix="家" />
+        <Stat label="冲突热点" value={hotspots.length} color="text-accent-red" suffix="持续关注" />
       </div>
 
       {/* Connection status */}
-      <div className="flex items-center gap-3 min-w-[220px] justify-end">
+      <div className="flex items-center gap-3 shrink-0 justify-end ml-auto">
         {lastUpdate && (
-          <span className="text-text-muted font-mono text-[10px]">
-            更新: {formatTimestamp(lastUpdate)}
+          <span className="hidden sm:inline text-text-muted font-mono text-[10px]">
+            更新 {formatTimestamp(lastUpdate)}
           </span>
         )}
         <div className="flex items-center gap-2">
@@ -78,7 +53,9 @@ export default function Header() {
             {connected ? "在线" : "离线"}
           </span>
         </div>
-        <Globe className="w-4 h-4 text-text-secondary" />
+        <Link href="/library" className="flex items-center gap-1.5 rounded border border-border px-2 py-1.5 text-xs text-accent-cyan hover:bg-accent-cyan/10">
+          <Newspaper className="h-4 w-4" />新闻资料库
+        </Link>
       </div>
     </header>
   );

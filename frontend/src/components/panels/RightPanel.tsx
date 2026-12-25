@@ -17,7 +17,7 @@ const TABS: { id: PanelTab; label: string; icon: ElementType }[] = [
 ];
 
 /** 折叠后的宽度（仅剩切换按钮的竖条） */
-const COLLAPSED_W = 40;
+const COLLAPSED_W = 52;
 
 export default function RightPanel() {
   const {
@@ -62,79 +62,27 @@ export default function RightPanel() {
   );
 
   return (
-    <div
-      className="flex-shrink-0 flex relative z-10"
-      // 展开时使用可调宽度；折叠时固定为窄条。
-      // 注意这里不再使用 transition-all：拖动时若带过渡会造成明显拖影滞后。
-      style={{ width: open ? rightPanelWidth : COLLAPSED_W }}
-    >
-      {/*
-        左侧竖条：由上「拖动手柄」+ 下「折叠按钮」组成，二者竖向排布、互不重叠。
-        ⚠ 不可把折叠按钮做成 absolute -left-3 top-1/2（悬浮在面板左边缘中央）：
-        那个位置正好压在拖动手柄上，且按钮 z-index 更高，会把 pointerdown 全部
-        吃掉，导致拖动完全无效（宽度恒为初值）。并排布局后两者各自独立可点。
-      */}
-      <div className="w-3 h-full flex flex-col flex-shrink-0">
-        {open ? (
-          <>
-            <ResizeHandle
-              orientation="vertical"
-              label="右侧面板宽度"
-              onDragStart={handleDragStart}
-              onDrag={handleDrag}
-              onNudge={handleNudge}
-              className="flex-1 min-h-0"
-            />
-            <button
-              onClick={() => setOpen(false)}
-              title="折叠右侧面板"
-              aria-label="折叠右侧面板"
-              className="h-12 w-3 bg-background-secondary border-y border-l border-border rounded-l flex items-center justify-center text-text-muted hover:text-text-secondary hover:bg-background-tertiary transition-colors opacity-60 hover:opacity-100"
-            >
-              <ChevronRight className="w-3 h-3" />
-            </button>
-          </>
-        ) : (
-          <button
-            onClick={() => setOpen(true)}
-            title="展开右侧面板"
-            aria-label="展开右侧面板"
-            className="h-12 w-3 bg-background-secondary border-y border-l border-border rounded-l flex items-center justify-center text-text-muted hover:text-text-secondary hover:bg-background-tertiary transition-colors my-auto"
-          >
-            <ChevronLeft className="w-3 h-3" />
-          </button>
-        )}
+    <aside className="relative z-10 flex shrink-0 border-l border-border bg-background-secondary"
+      style={{ width: open ? rightPanelWidth + COLLAPSED_W : COLLAPSED_W, maxWidth: "90vw" }}>
+      {open && <ResizeHandle orientation="vertical" label="右侧面板宽度" onDragStart={handleDragStart}
+        onDrag={handleDrag} onNudge={handleNudge} />}
+      <div id="radar-panel" hidden={!open} className="min-w-0 flex-1 overflow-y-auto">
+        <div className="h-full min-h-[420px]" hidden={activePanel !== "ai"}><AIChat /></div>
+        {activePanel === "filter" && <FilterPanel />}
+        {activePanel === "stats" && <StatsPanel />}
       </div>
-
-      {open && (
-        <div className="w-full bg-background-secondary border-l border-border flex flex-col overflow-hidden">
-          {/* Tab bar */}
-          <div className="flex border-b border-border flex-shrink-0">
-            {TABS.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                onClick={() => setActivePanel(id)}
-                className={cn(
-                  "flex-1 flex items-center justify-center gap-1.5 py-2.5 font-mono text-[9px] tracking-widest transition-colors",
-                  activePanel === id
-                    ? "text-accent-cyan border-b-2 border-accent-cyan bg-background-panel"
-                    : "text-text-muted hover:text-text-secondary"
-                )}
-              >
-                <Icon className="w-3 h-3" />
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {/* Panel content */}
-          <div className="flex-1 overflow-hidden">
-            {activePanel === "ai" && <AIChat />}
-            {activePanel === "filter" && <FilterPanel />}
-            {activePanel === "stats" && <StatsPanel />}
-          </div>
-        </div>
-      )}
-    </div>
+      <nav aria-label="地图工具" className="flex w-[52px] shrink-0 flex-col items-center gap-2 overflow-y-auto border-l border-border py-2">
+        <button aria-expanded={open} aria-controls="radar-panel" aria-label={open ? "收起侧栏" : "展开侧栏"}
+          onClick={() => setOpen(!open)} className="flex h-9 w-10 shrink-0 items-center justify-center rounded border border-accent-cyan/40 bg-accent-cyan/10 text-accent-cyan hover:bg-accent-cyan/20">
+          {open ? <ChevronRight size={20}/> : <ChevronLeft size={20}/>}
+        </button>
+        {TABS.map(({id,label,icon:Icon}) => <button key={id} aria-pressed={open && activePanel === id}
+          onClick={() => { setActivePanel(id); setOpen(!open || id !== activePanel); }}
+          className={cn("flex w-full flex-col items-center gap-1.5 border-l-2 py-3 text-xs transition-colors",
+            open && activePanel === id ? "border-accent-cyan bg-accent-cyan/10 text-accent-cyan" : "border-transparent text-text-secondary hover:bg-background-panel hover:text-text-primary")}>
+          <Icon size={17}/>{label}
+        </button>)}
+      </nav>
+    </aside>
   );
 }

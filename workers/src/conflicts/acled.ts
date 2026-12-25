@@ -43,8 +43,7 @@ export async function fetchConflicts(): Promise<void> {
   const email = process.env.ACLED_EMAIL;
 
   if (!apiKey || !email) {
-    logger.info("No ACLED credentials — using demo conflict data");
-    await refreshDemoConflicts();
+    logger.info("ACLED 未配置，暂停冲突数据采集");
     return;
   }
 
@@ -125,19 +124,4 @@ export async function fetchConflicts(): Promise<void> {
     }
     logger.error("ACLED fetch error:", err);
   }
-}
-
-/**
- * Refreshes demo conflict data for use without API credentials.
- * Updates timestamps so the data appears "fresh".
- */
-async function refreshDemoConflicts(): Promise<void> {
-  // 演示数据由 database/02-seed.sql 灌入，external_id 前缀为 DEMO-
-  // （与 news/aircraft/vessels 的演示数据前缀保持一致）
-  await pool.query(`
-    UPDATE conflict_events
-    SET timestamp = NOW(3)
-    WHERE external_id LIKE 'DEMO-%'
-  `);
-  logger.info("Demo conflict timestamps refreshed");
 }

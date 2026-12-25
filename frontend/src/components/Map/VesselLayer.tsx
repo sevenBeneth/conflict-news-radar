@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useMemo } from "react";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
 import { useAppStore } from "@/store/useAppStore";
@@ -42,12 +42,12 @@ export default function VesselLayer() {
   const markersRef = useRef<Map<string, L.Marker>>(new Map());
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
 
-  const filtered = vessels.filter((v) => {
+  const filtered = useMemo(() => vessels.filter((v) => {
     if (filters.vesselType && !v.vessel_type?.toLowerCase().includes(filters.vesselType.toLowerCase())) {
       return false;
     }
     return true;
-  });
+  }), [vessels, filters]);
 
   useEffect(() => {
     const group = L.layerGroup().addTo(map);
@@ -114,7 +114,7 @@ function buildVesselPopup(v: Vessel): string {
     <div style="font-family: 'JetBrains Mono', monospace; min-width: 220px;">
       <div style="color: ${color}; font-size: 11px; font-weight: 600; letter-spacing: 2px;
                   border-bottom: 1px solid #1a2a40; padding-bottom: 4px; margin-bottom: 8px;">
-        ⚓ 船舶轨迹
+        ⚓ 船舶位置 ${v.status === "演示数据" ? "· 演示数据" : ""}
       </div>
       <table style="width: 100%; border-collapse: collapse; font-size: 10px;">
         ${rows.map(([k, val]) => `

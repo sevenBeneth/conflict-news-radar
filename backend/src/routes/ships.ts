@@ -1,6 +1,8 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { pool } from "../db/connection";
 
+import { areaSql, vesselLimit } from "../shared/tracking";
+
 const router = Router();
 
 /**
@@ -45,7 +47,7 @@ router.get("/", async (req: Request, res: Response, next: NextFunction) => {
       }
     }
 
-    params.push(2000);
+    params.push(vesselLimit);
 
     const query = `
       SELECT
@@ -63,8 +65,8 @@ router.get("/", async (req: Request, res: Response, next: NextFunction) => {
           AND longitude IS NOT NULL
           ${whereExtra}
       ) latest
-      WHERE rn = 1
-      ORDER BY mmsi, timestamp DESC
+      WHERE rn = 1 AND ${areaSql}
+      ORDER BY timestamp DESC, mmsi
       LIMIT ?
     `;
 

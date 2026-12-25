@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useMemo } from "react";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
 import { useAppStore } from "@/store/useAppStore";
@@ -37,14 +37,14 @@ export default function AircraftLayer() {
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
 
   // Filter aircraft
-  const filtered = aircraft.filter((a) => {
+  const filtered = useMemo(() => aircraft.filter((a) => {
     if (filters.onGroundAircraft === false && a.on_ground) return false;
     if (a.altitude !== null) {
       if (a.altitude < filters.altitudeMin) return false;
       if (a.altitude > filters.altitudeMax) return false;
     }
     return true;
-  });
+  }), [aircraft, filters]);
 
   useEffect(() => {
     const group = L.layerGroup().addTo(map);

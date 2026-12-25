@@ -17,10 +17,7 @@
  * 每个底图都显式标注 coordSystem，供图层组件决定是否需要坐标换算。
  *
  * ─── 天地图 Key 申请（免费，需实名）────────────────────────────────────────
- *   1. 访问 https://console.tianditu.gov.cn/ 注册并创建应用
- *   2. 获得「浏览器端」Key
- *   3. 写入 frontend/.env.local：NEXT_PUBLIC_TIANDITU_KEY=你的Key
- *   未配置 Key 时，前端自动回退到免 Key 的高德底图（并自动启用坐标偏移）。
+ *   Docker 从根目录 .env 读取 TIANDITU_KEY，瓦片由 Next 服务端请求。
  */
 
 import type { CoordSystem } from "./coords";
@@ -30,9 +27,6 @@ export const BACKEND_URL =
   process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:4000";
 
 export const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? "ws://localhost:4000";
-
-/** 天地图 Key（浏览器端），未配置时为空串 */
-export const TIANDITU_KEY = process.env.NEXT_PUBLIC_TIANDITU_KEY ?? "";
 
 // ─── 业务常量（取值与既有视觉、筛选逻辑保持一致）───────────────────────────
 export const SEVERITY_COLORS: Record<string, string> = {
@@ -94,12 +88,7 @@ export interface TileLayerConfig {
  * 子域 t0–t7 用于分散请求压力，{s} 由 Leaflet 自动替换。
  */
 function tiandituUrl(layer: string): string {
-  return (
-    `https://t{s}.tianditu.gov.cn/${layer}_w/wmts` +
-    `?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}` +
-    `&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles` +
-    `&TILECOL={x}&TILEROW={y}&TILEMATRIX={z}&tk=${TIANDITU_KEY}`
-  );
+  return `/api/tianditu?layer=${layer}&x={x}&y={y}&z={z}`;
 }
 
 /**
@@ -203,13 +192,13 @@ export const MAP_TILE_LAYERS: Record<string, TileLayerConfig> = {
 };
 
 /** 默认底图键：有 Key 用天地图矢量，无 Key 自动回退高德矢量 */
-export const DEFAULT_TILE_KEY = TIANDITU_KEY ? "vec" : "amapVector";
+export const DEFAULT_TILE_KEY = "amapVector";
 
 /** 判断某底图当前是否可用（天地图系列需要 Key，未配置时置灰） */
 export function isTileLayerAvailable(key: string): boolean {
   const layer = MAP_TILE_LAYERS[key];
   if (!layer) return false;
-  if (layer.requiresKey && !TIANDITU_KEY) return false;
+
   return true;
 }
 

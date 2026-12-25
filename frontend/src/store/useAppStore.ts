@@ -44,6 +44,7 @@ interface AppState {
   // ── Data ───────────────────────────────────────────────────────────────────
   aircraft: Aircraft[];
   vessels: Vessel[];
+  hotspots: { name:string; lat:number; lng:number; radius:number }[];
   conflicts: ConflictEvent[];
   news: NewsEvent[];
   anomalies: AnomalyAlert[];
@@ -121,12 +122,13 @@ interface AppState {
 }
 
 const DEFAULT_FILTERS: Filters = {
+  keyword: "",
   region: "",
   severity: "",
   vesselType: "",
   altitudeMin: 0,
   altitudeMax: 15000,
-  timeWindowHours: 24,
+  timeWindowHours: 720,
   onGroundAircraft: false,
 };
 
@@ -139,6 +141,7 @@ export const useAppStore = create<AppState>((set) => ({
   // Data
   aircraft: [],
   vessels: [],
+  hotspots: [],
   conflicts: [],
   news: [],
   anomalies: [],
@@ -183,8 +186,8 @@ export const useAppStore = create<AppState>((set) => ({
 
   // Layers
   layers: {
-    aircraft: true,
-    vessels: true,
+    aircraft: false,
+    vessels: false,
     conflicts: true,
     news: true,
     satellite: false,
@@ -209,9 +212,12 @@ export const useAppStore = create<AppState>((set) => ({
   // Feed
   feedItems: [],
   addFeedItem: (item) =>
-    set((state) => ({
-      feedItems: [{ ...item, id: genId() }, ...state.feedItems].slice(0, 500),
-    })),
+    set((state) => {
+      const duplicate = state.feedItems.some(entry => entry.type === item.type &&
+        (item.url ? item.url === entry.url : entry.title === item.title && entry.timestamp === item.timestamp));
+      if (duplicate) return state;
+      return { feedItems: [{ ...item, id: genId() }, ...state.feedItems].slice(0, 500) };
+    }),
 
   // Chat
   chatMessages: [],
@@ -247,7 +253,7 @@ export const useAppStore = create<AppState>((set) => ({
   setRightPanelWidth: (w) =>
     set({ rightPanelWidth: clamp(w, RIGHT_PANEL_MIN_W, RIGHT_PANEL_MAX_W) }),
 
-  feedPanelHeight: 84,
+  feedPanelHeight: 0, // 根据视口调整，拖动后使用像素高度
   setFeedPanelHeight: (h) =>
     set({ feedPanelHeight: clamp(h, FEED_PANEL_MIN_H, FEED_PANEL_MAX_H) }),
   selectedAircraft: null,
@@ -260,6 +266,6 @@ export const useAppStore = create<AppState>((set) => ({
   setSelectedNews: (selectedNews) => set({ selectedNews }),
 
   // Timeline
-  timelineHours: 24,
+  timelineHours: 720,
   setTimelineHours: (timelineHours) => set({ timelineHours }),
 }));

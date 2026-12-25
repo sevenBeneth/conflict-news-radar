@@ -94,6 +94,7 @@ export interface LayerState {
 // ─── Filter Types ─────────────────────────────────────────────────────────────
 
 export interface Filters {
+  keyword: string;
   region: string;
   severity: string;
   vesselType: string;

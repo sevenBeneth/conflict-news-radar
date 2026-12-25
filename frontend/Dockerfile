@@ -3,7 +3,6 @@
 # ============================================================================
 #  · 基础镜像走国内代理前缀（可直连 Docker Hub 时改用 node:20-alpine）
 #  · npm 源固定为 registry.npmmirror.com
-#  · 通过构建参数传入天地图 Key（NEXT_PUBLIC_TIANDITU_KEY）
 #
 #  ⚠ 构建期变量会被内联进前端产物，修改 NEXT_PUBLIC_* 后必须重新 build。
 # ============================================================================
@@ -17,11 +16,9 @@ RUN npm config set registry https://registry.npmmirror.com
 
 ARG NEXT_PUBLIC_BACKEND_URL=http://localhost:4000
 ARG NEXT_PUBLIC_WS_URL=ws://localhost:4000
-ARG NEXT_PUBLIC_TIANDITU_KEY=
 
 ENV NEXT_PUBLIC_BACKEND_URL=$NEXT_PUBLIC_BACKEND_URL
 ENV NEXT_PUBLIC_WS_URL=$NEXT_PUBLIC_WS_URL
-ENV NEXT_PUBLIC_TIANDITU_KEY=$NEXT_PUBLIC_TIANDITU_KEY
 ENV NEXT_TELEMETRY_DISABLED=1
 
 COPY package*.json ./

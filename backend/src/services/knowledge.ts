@@ -155,12 +155,13 @@ export function retrieve(
       (!to || Date.parse(c.publishedAt) <= Date.parse(to)),
   );
   const bags = docs.map((c) => tokens(`${c.title} ${c.text}`));
+  const frequencies = new Map(terms.map(t => [t, bags.filter(b => b.includes(t)).length]));
   const avg = bags.reduce((n, b) => n + b.length, 0) / (bags.length || 1) || 1;
   return docs
     .map((chunk, i) => {
       const matched = terms.filter((t) => bags[i].includes(t));
       const score = matched.reduce((sum, term) => {
-        const df = bags.filter((b) => b.includes(term)).length;
+        const df = frequencies.get(term) || 0;
         const tf = bags[i].filter((t) => t === term).length;
         return (
           sum +

@@ -120,6 +120,9 @@ services:
       MYSQL_DATABASE: ${MYSQL_DATABASE:-cnr}
       MYSQL_USER: ${MYSQL_USER:-cnr}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-cnr_password}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
       # 新闻源配置（详见 workers/src/news/rss.ts 与 .env.example）
       NEWS_PROVIDER: ${NEWS_PROVIDER:-rss}
       NEWS_RSS_SOURCES: ${NEWS_RSS_SOURCES:-}
@@ -148,11 +151,10 @@ services:
       args:
         NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:-http://localhost:4000}
         NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-ws://localhost:4000}
-        # 天地图 Key 在构建期内联进前端产物，修改后需重新 build
-        NEXT_PUBLIC_TIANDITU_KEY: ${NEXT_PUBLIC_TIANDITU_KEY:-}
     container_name: cnr_frontend
     restart: unless-stopped
     environment:
+      TIANDITU_KEY: ${TIANDITU_KEY:-${NEXT_PUBLIC_TIANDITU_KEY:-}}
       NODE_ENV: ${NODE_ENV:-production}
       TZ: UTC
     ports:

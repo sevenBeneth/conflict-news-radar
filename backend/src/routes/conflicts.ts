@@ -69,7 +69,7 @@ router.get("/", async (req: Request, res: Response, next: NextFunction) => {
         location, latitude, longitude, description, source,
         severity, fatalities, event_date, timestamp
       FROM conflict_events
-      WHERE latitude IS NOT NULL
+      WHERE external_id NOT LIKE 'DEMO-%' AND latitude IS NOT NULL
         AND longitude IS NOT NULL
         ${whereExtra}
       ORDER BY timestamp DESC
@@ -106,7 +106,7 @@ router.get("/stats", async (_req: Request, res: Response, next: NextFunction) =>
         COALESCE(SUM(fatalities), 0)                            AS total_fatalities,
         COUNT(DISTINCT country)                                 AS countries_affected
       FROM conflict_events
-      WHERE event_date >= CURDATE() - INTERVAL 30 DAY
+      WHERE external_id NOT LIKE 'DEMO-%' AND event_date >= CURDATE() - INTERVAL 30 DAY
     `);
     res.json({ data: result.rows[0] });
   } catch (err) {
